@@ -1,0 +1,23 @@
+You are tasked with generating YouTube metadata in JSON format.
+
+Story context:
+{story_text}
+
+Requirements for metadata generation:
+1. Title: Create a catchy, clickable title (max 70 characters)
+2. Description: Write 4-7 short paragraphs optimized for SEO
+3. Tags: Generate 25-30 relevant, short keywords/tags
+
+IMPORTANT: Return ONLY a JSON object - no additional text before or after. Follow this exact structure:
+{
+  "title": "your generated title here",
+  "description": "your multi-paragraph description here",
+  "tags": ["tag1", "tag2", "tag3", ...]
+}
+
+Format rules:
+- No line breaks in title
+- Use \n for line breaks in description
+- Each tag should be a separate string in the array
+- Ensure it's valid JSON (quotes around strings, commas between items)
+- No comments or explanation text - just the JSON object

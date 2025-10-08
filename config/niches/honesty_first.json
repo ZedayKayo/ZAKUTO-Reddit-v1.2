@@ -1,0 +1,73 @@
+{
+    "name": "honesty_first",
+    "description": "Honesty First Stories about love and emotional stuff",
+    "video_formats": ["short", "splitShort"],
+    "media": {
+        "voices": [
+            "af_bella", "af_heart", "af_river", "af_sarah"
+        ],
+        "voice_config": {
+            "speed": 1.2,
+            "pitch": 1,
+            "volume": 1.2
+        },
+        "music_folder": "honesty_first_music",
+        "music_config": {
+            "volume": 0.7,
+            "fadeIn": 0.5,
+            "fadeOut": 1.0,
+            "loop": true
+        },
+        "timing_config": {
+            "sentenceGap": 0,
+            "endDelay": 0,
+            "naturalTiming": false
+        }
+    },
+    "style_config": {
+        "regularText": {
+            "fontFamily": "FredokaOne",
+            "fontSize": "6.5rem",
+            "baseColor": "#FFFFFF",
+            "highlightColor": "#FF1744",
+            "strokeWidth": "2px",
+            "baseStrokeColor": "#000000",
+            "highlightStrokeColor": "#FFFFFF",
+            "wordsToDisplay": 1
+        },
+        "highlightedWord": {
+            "backgroundColor": "rgba(255, 23, 68, 0.1)",
+            "textShadow": "3px 3px 6px rgba(0,0,0,0.9), -2px -2px 4px rgba(0,0,0,0.7), 0 0 15px rgba(255,23,68,0.8), 0 0 25px rgba(255,23,68,0.5)",
+            "animation": "heartbeat 0.5s ease-in-out infinite",
+            "scale": 1.15
+        }
+    },
+    "prompts": {
+        "content": {
+            "default": "0",
+            "alternates": []
+        },
+        "image": {
+            "default": "honesty_first_image_theme_prompt",
+            "alternates": []
+        },
+        "thumbnail": {
+            "default": "honesty_first_thumb_prompt",
+            "alternates": []
+        },
+        "metadata": {
+            "default": "ytb_metadata_prompt",
+            "alternates": []
+        }
+    },
+    "youtube": {
+        "account": "googleAccount_1",
+        "channel": "honesty_first"
+    }
+}
+
+
+
+
+
+

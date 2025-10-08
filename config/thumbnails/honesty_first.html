@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honesty First Thumbnail</title>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;700&family=Roboto:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Comfortaa', sans-serif;
+            width: 1280px;
+            height: 720px;
+            background: linear-gradient(135deg, #FFE4E1 0%, #FFB6C1 50%, #FF69B4 100%);
+            position: relative;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .thumbnail-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        
+        .content-wrapper {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Facebook Post Styles for Honesty First */
+        .facebook-post {
+            background: linear-gradient(145deg, #ffffff 0%, #fef7f7 100%);
+            background-image: radial-gradient(circle at 20% 80%, rgba(255, 182, 193, 0.1) 0%, transparent 50%);
+            border-radius: 0;
+            padding: 40px 60px;
+            margin: 0;
+            box-shadow: none;
+            width: 100%;
+            height: 100%;
+            border: none;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            
+            position: absolute;
+            top: 25px;
+            left: 25px;
+        }
+        
+        .full-story-badge {
+            position: absolute;
+            top: 45px;
+            right: 25px;
+            background: linear-gradient(135deg, #f70184 0%, #a8011a 100%);
+            color: white;
+            padding: 18px 30px;
+            border-radius: 25px; 
+            font-weight: 700;
+            font-size: 45px;
+            box-shadow: 0 6px 20px rgba(255,20,147,0.5);
+            z-index: 10;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .profile-section {
+            display: flex;
+            align-items: center;
+        }
+        
+        .profile-pic {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            overflow: hidden;
+            margin-right: 35px;
+            border: 5px solid #FF1493;
+            box-shadow: 0 4px 15px rgba(255,20,147,0.3);
+        }
+        
+        .profile-pic img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .username {
+            font-weight: bold;
+            color: #2c1810;
+            font-size: 64px;
+            margin-bottom: 0px;
+            font-family: 'Comfortaa', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .verified-badge {
+            background: #FF1493;
+            color: white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            margin: 0 8px;
+            vertical-align: middle;
+            box-shadow: 0 3px 10px rgba(255,20,147,0.4);
+        }
+        
+        .post-time {
+            color: #8b6f47;
+            font-size: 42px;
+            font-family: 'Comfortaa', sans-serif;
+        }
+        
+        .post-menu {
+            color: #8b6f47;
+            font-size: 50px;
+            cursor: pointer;
+            padding: 20px;
+        }
+        
+        .post-content {
+            margin-top: 40px;
+            padding-top: 20px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+        
+        .post-text {
+            color: #1a1a1a;
+            font-size: 65px;
+            line-height: 1.4;
+            margin-bottom: 10px;
+            font-family: 'Comfortaa', sans-serif;
+            font-weight: 700;
+            text-align: left;
+            max-width: 100%;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .main-quote {
+            font-weight: 800;
+            color: #1a1a1a;
+            background: linear-gradient(135deg, #8b0a50, #a91865, #7a0015);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        
+        .post-engagement {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 2px solid #ffb6c1;
+            position: absolute;
+            bottom: 30px;
+            left: 60px;
+            right: 60px;
+            padding-top: 20px;
+        }
+        
+        .reactions {
+            display: flex;
+            align-items: center;
+        }
+        
+        .reaction-icons {
+            margin-right: 22px;
+            font-size: 58px;
+            display: flex;
+            gap: 6px;
+        }
+        
+        .reaction-count {
+            color: #140e05;
+            font-size: 50px;
+            font-weight: 600;
+        }
+        
+        .comments-shares {
+            color: #140e05;
+            font-size: 50px;
+            font-weight: 500;
+        }
+        
+        .comments-shares span {
+            margin-left: 25px;
+        }
+        
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .full-story-badge {
+            animation: heartbeat 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="thumbnail-container">
+        <div class="content-wrapper">
+            <div class="facebook-post">
+                <div class="full-story-badge">[FULL STORY]</div>
+                <div class="post-header">
+                    <div class="profile-section">
+                        <div class="profile-pic">
+                            <img src="{{ profile_pic }}" alt="Profile">
+                        </div>
+                        <div class="user-info">
+                            <div class="username">
+                                Honesty First <span class="verified-badge">✓</span> 💕
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="post-content">
+                    <p class="post-text">
+                        <span class="main-quote">{{ title }}</span>
+                    </p>
+                    <div class="post-engagement">
+                        <div class="reactions">
+                            <div class="reaction-icons">
+                                <span>💕</span><span>😢</span><span>😱</span>
+                            </div>
+                            <span class="reaction-count">3.2K</span>
+                        </div>
+                        <div class="comments-shares">
+                            <span>892 Comments</span>
+                            <span>245 Shares</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

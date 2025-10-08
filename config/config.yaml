@@ -1,0 +1,67 @@
+# Global settings
+output_dir: "remotion/public"
+model_dir: "models"
+
+# API Keys and Authentication
+api_keys:
+  gemini:
+    - ${GEMINI_API_KEY_1}  # Support multiple keys for rate limiting
+    - ${GEMINI_API_KEY_2}
+  youtube:
+    client_secrets_file: "client_secret.json"
+    credentials_file: "credentials.json"
+    privacy_status: ${YOUTUBE_PRIVACY_STATUS}
+
+# Content Generator Settings
+content:
+  output_dir: "${output_dir}/generatedStory"
+  prompt_file: "config/prompts/0.txt"  # Default prompt file
+  custom_prompt: ""  # Override prompt_file if specified
+
+# Image Generator Settings
+image:
+  output_dir: "${output_dir}/generatedImage"
+  width: 1024
+  height: 768
+  retries: 3
+  delay: 10
+
+# Thumbnail Generator Settings
+thumbnail:
+  output_dir: "${output_dir}/generatedThumbnail"
+  platform: "x"  # x or facebook
+  profile_pic: ""  # Optional profile picture path
+  username: "User Name"
+  handle: "@username"
+
+# Voice Generator Settings
+voice:
+  output_dir: "${output_dir}/generatedVoice"
+  model:
+    kokoro_path: "${model_dir}/kokoro-v1.0.onnx"
+    voices_path: "${model_dir}/voices-v1.0.bin"
+  voice_name: null  # Will be randomly selected if not specified
+  output_text: true  # Save processed text along with audio
+
+# YouTube Metadata Settings
+youtube_metadata:
+  title_max_length: 70
+  description_paragraphs: 5
+  tags_count: 30
+
+# YouTube Uploader Settings
+youtube_upload:
+  category_id: "22"  # People & Blogs
+  made_for_kids: false
+  schedule: ""  # ISO format date or "in Xh" for X hours from now
+
+# Auto Mode Settings
+auto_mode:
+  enabled: false
+  steps:
+    - content
+    - image
+    - thumbnail
+    - voice
+    - metadata
+    - upload

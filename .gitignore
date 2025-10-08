@@ -1,7 +1,80 @@
-node_modules
-dist
-.DS_Store
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
 .env
 
-# Ignore the output video from Git but not videos you import into src/.
-out
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Node modules (for Remotion)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dist/
+out/
+
+# Remotion specific
+remotion/public/generatedContent/
+remotion/public/generatedImage/
+remotion/public/generatedVoice/
+remotion/public/generatedThumbnail/
+remotion/public/ResultVideo/
+remotion/public/metadata/
+
+# AI Models (large files)
+models/*.onnx
+models/*.bin
+models/vosk-model-*/
+
+# Credentials (NEVER commit these!)
+config/g_accounts/*/client.json
+config/g_accounts/*/channels/*/credentials.json
+setup4app2run/client_secret_*.json
+
+# Generated content
+*.mp4
+*.png
+*.jpg
+*.jpeg
+*.wav
+*.mp3
+
+# Temporary files
+*.tmp
+*.temp

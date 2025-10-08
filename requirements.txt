@@ -1,0 +1,47 @@
+# First install these base packages
+numpy>=2.0.2
+colorlog>=6.9.0  # Updated version to be compatible with kokoro-onnx
+espeakng-loader>=0.2.4
+protobuf>=4.25.1
+onnxruntime>=1.20.1
+
+# AI and Generation
+google-generativeai==0.3.0
+kokoro-onnx==0.4.9
+
+# Image Processing
+Pillow==10.0.1
+opencv-python>=4.8.0  # For additional image processing
+ffmpeg-python>=0.2.0
+
+# Web and Networking
+requests==2.31.0
+playwright==1.39.0
+
+# Audio Processing
+soundfile==0.12.1
+pydub==0.25.1
+# Text Processing
+pysbd==0.3.4
+
+# Google API
+google-api-core==2.11.1
+google-auth==2.22.0
+google-auth-oauthlib==1.0.0
+google-api-python-client==2.100.0
+
+# Configuration and Environment
+python-dotenv==1.0.0
+PyYAML==6.0.1
+
+# YouTube Transcription
+yt-dlp>=2023.12.30
+openai-whisper>=20231117
+
+# System Requirements (install these first):
+# Windows: choco install ffmpeg
+# Ubuntu: sudo apt-get install ffmpeg
+# macOS: brew install ffmpeg
+
+# After installing Python packages:
+# playwright install chromium

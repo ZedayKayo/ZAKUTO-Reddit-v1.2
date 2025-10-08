@@ -1,0 +1,80 @@
+{
+    "name": "true_crime",
+    "description": "True crime stories and mysteries",
+    "video_formats": ["video", "short", "splitShort"],
+    "media": {
+        "voices": [
+            "am_onyx", "bm_george", "am_adam", "bm_daniel", "bm_lewis", 
+            "am_liam", "am_michael"
+        ],
+        "voice_config": {
+            "speed": 1.1,
+            "pitch": 1.0,
+            "volume": 1.2
+        },
+        "music_folder": "true_crime_music",
+        "music_config": {
+            "volume": 0.7,
+            "fadeIn": 2.0,
+            "fadeOut": 2.0,
+            "loop": true
+        },
+        "timing_config": {
+            "sentenceGap": 0.3,
+            "endDelay": 0.5,
+            "naturalTiming": false
+        }
+    },
+    "style_config": {
+        "regularText": {
+            "fontFamily": "Creepster",
+            "fontSize": "5.8rem",
+            "baseColor": "#F5F5F5",
+            "highlightColor": "#8B0000",
+            "strokeWidth": "3px",
+            "baseStrokeColor": "#2C0000",
+            "highlightStrokeColor": "#FFFFFF",
+            "wordsToDisplay": 3
+        },
+        "highlightedWord": {
+            "backgroundColor": "rgba(139, 0, 0, 0.15)",
+            "drippingGif": {
+                "path": "/assets/gifs/true_crime_gifs/dripping_blood.gif",
+                "opacity": 0.9,
+                "blendMode": "multiply",
+                "filter": "drop-shadow(0 0 8px rgba(255,0,0,0.3))"
+            },
+            "textShadow": "4px 4px 8px rgba(0,0,0,1), -2px -2px 4px rgba(0,0,0,0.8), 0 0 20px rgba(139,0,0,1), 0 0 35px rgba(139,0,0,0.7), 0 0 50px rgba(255,0,0,0.4)",
+            "animation": "flicker 0.8s ease-in-out infinite",
+            "scale": 1.2
+        }
+    },
+    "prompts": {
+        "content": {
+            "default": "1",
+            "alternates": []
+        },
+        "image": {
+            "default": "true_crime_image_theme_prompt",
+            "alternates": []
+        },
+        "thumbnail": {
+            "default": "true_crime_thumb_prompt",
+            "alternates": []
+        },
+        "metadata": {
+            "default": "ytb_metadata_prompt",
+            "alternates": []
+        }
+    },
+    "youtube": {
+        "account": "googleAccount_1",
+        "channel": "true_crime"
+    }
+}
+
+
+
+
+
+

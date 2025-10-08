@@ -1,0 +1,16 @@
+Write murder story in 3 sentences focusing on direct events.
+
+Output Format:
+Return your response as valid JSON with this exact structure:
+{
+  "intro": "A compelling opening line that immediately grabs attention with impact",
+  "content": "The complete story content (focusing on direct events)",
+  "outro": "Call-to-action text (3-6 words) encouraging engagement - choose from: 'Subscribe for more shocking family stories!', 'Like if this story hit close to home!', 'Comment your own family drama below!', 'Subscribe for more relationship revelations!', 'Share if you've experienced something similar!', 'Hit like if you want more honest stories!'"
+
+}
+
+Requirements:
+- The "intro" 3-10 words should be a powerful opening that sets tone
+- The "content" should contain the full story following  structure
+- Focus on direct events 
+- Ensure the JSON is valid and properly formatted
