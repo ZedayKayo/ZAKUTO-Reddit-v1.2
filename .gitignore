@@ -41,6 +41,13 @@ Thumbs.db
 # Logs
 *.log
 
+# Sensitive data
+config/g_accounts/**/
+!config/g_accounts/.gitkeep
+*.json.secret
+*.secret.json
+account_info.json
+
 # Node modules (for Remotion)
 node_modules/
 npm-debug.log*
