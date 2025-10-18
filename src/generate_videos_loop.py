@@ -24,6 +24,52 @@ if src_dir not in sys.path:
     sys.path.append(src_dir)
 
 from generate_video import generate_and_render
+import subprocess
+
+def generate_and_render_reddit_story(niche_name: str, video_format: str, args, story_index: int):
+    """
+    Generate a video for a specific Reddit story by index.
+    """
+    try:
+        # Step 1: Generate content for specific story index
+        print(f"📖 Generating content for Reddit story #{story_index}...")
+        cmd = [
+            sys.executable, 
+            "src/generators/gen_content.py", 
+            "--auto", 
+            niche_name, 
+            "--story-index", 
+            str(story_index)
+        ]
+        result = subprocess.run(cmd, capture_output=True, text=True, cwd=Path(__file__).parent.parent)
+        
+        if result.returncode != 0:
+            print(f"❌ Content generation failed for story {story_index}")
+            print(f"Error: {result.stderr}")
+            return False
+        
+        print(f"✅ Content generated for story #{story_index}")
+        
+        # Step 2: Generate the rest of the video pipeline (skip content generation)
+        print(f"🎬 Rendering video for story #{story_index}...")
+        
+        # Create modified args that skip content generation
+        class ModifiedArgs:
+            def __init__(self, original_args):
+                self.upload = original_args.upload
+                self.skip_content = True  # Skip content since we just generated it
+                self.skip_images = original_args.skip_images
+        
+        modified_args = ModifiedArgs(args)
+        
+        # Generate the rest of the video
+        success = generate_and_render(niche_name, video_format, modified_args)
+        
+        return success
+        
+    except Exception as e:
+        print(f"❌ Error in Reddit story generation: {e}")
+        return False
 
 def load_niche_config(niche_name):
     """Load niche configuration from JSON file."""
@@ -310,39 +356,78 @@ def generate_videos(video_plan, auto_upload=False):
         
         print(f"\n🎬 Generating {count} videos for {niche} ({format_display})")
         
-        for i in range(count):
-            current_video += 1
-            
-            print(f"\n📹 Video {current_video}/{total_videos}")
-            print(f"🎯 Niche: {niche}")
-            print(f"📐 Format: {format_display}")
-            print(f"⏱️ Progress: {current_video}/{total_videos}")
-            
-            try:
-                # Create args object for generate_and_render
-                class Args:
-                    def __init__(self):
-                        self.upload = auto_upload
-                        self.skip_content = False
-                        self.skip_images = False
+        # Special handling for Reddit stories - generate one video per story
+        if niche == 'reddit_stories':
+            # For Reddit stories, generate content for each story index individually
+            for story_index in range(count):
+                current_video += 1
                 
-                args = Args()
+                print(f"\n📹 Video {current_video}/{total_videos}")
+                print(f"🎯 Niche: {niche} (Story #{story_index})")
+                print(f"📐 Format: {format_display}")
+                print(f"⏱️ Progress: {current_video}/{total_videos}")
                 
-                # Generate video
-                success = generate_and_render(niche, format_name, args)
-                
-                if success:
-                    print(f"✅ Video {current_video} completed successfully!")
-                else:
-                    print(f"❌ Video {current_video} failed!")
+                try:
+                    # Create args object for generate_and_render with story index
+                    class Args:
+                        def __init__(self):
+                            self.upload = auto_upload
+                            self.skip_content = False
+                            self.skip_images = False
+                            self.story_index = story_index
                     
-            except Exception as e:
-                print(f"❌ Error generating video {current_video}: {e}")
-            
-            # Add delay between videos
-            if current_video < total_videos:
-                print("⏳ Waiting 10 seconds before next video...")
-                time.sleep(10)
+                    args = Args()
+                    
+                    # Generate video with specific story index
+                    success = generate_and_render_reddit_story(niche, format_name, args, story_index)
+                    
+                    if success:
+                        print(f"✅ Reddit story video {current_video} completed successfully!")
+                    else:
+                        print(f"❌ Reddit story video {current_video} failed!")
+                        
+                except Exception as e:
+                    print(f"❌ Error generating Reddit story video {current_video}: {e}")
+                
+                # Add delay between videos
+                if current_video < total_videos:
+                    print("⏳ Waiting 10 seconds before next video...")
+                    time.sleep(10)
+        else:
+            # Standard handling for other niches
+            for i in range(count):
+                current_video += 1
+                
+                print(f"\n📹 Video {current_video}/{total_videos}")
+                print(f"🎯 Niche: {niche}")
+                print(f"📐 Format: {format_display}")
+                print(f"⏱️ Progress: {current_video}/{total_videos}")
+                
+                try:
+                    # Create args object for generate_and_render
+                    class Args:
+                        def __init__(self):
+                            self.upload = auto_upload
+                            self.skip_content = False
+                            self.skip_images = False
+                    
+                    args = Args()
+                    
+                    # Generate video
+                    success = generate_and_render(niche, format_name, args)
+                    
+                    if success:
+                        print(f"✅ Video {current_video} completed successfully!")
+                    else:
+                        print(f"❌ Video {current_video} failed!")
+                        
+                except Exception as e:
+                    print(f"❌ Error generating video {current_video}: {e}")
+                
+                # Add delay between videos
+                if current_video < total_videos:
+                    print("⏳ Waiting 10 seconds before next video...")
+                    time.sleep(10)
     
     end_time = time.time()
     duration = (end_time - start_time) / 60

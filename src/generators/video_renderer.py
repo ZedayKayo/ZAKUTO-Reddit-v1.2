@@ -29,29 +29,37 @@ def determine_video_format(timing_file):
         logger.warning(f"Error reading timing file format: {e}")
         return 'horizontal'
 
-def calculate_frames(timing_path: str) -> int:
-    """Calculate total frames from timing data with safety margin."""
+def calculate_frames(timing_path: str) -> tuple[int, int]:
+    """
+    Calculate frame range for Remotion video rendering.
+    Returns tuple of (start_frame, end_frame).
+    """
     with open(timing_path, 'r') as f:
         timing_data = json.load(f)
     
     # Get total duration in seconds
     total_duration = timing_data.get('totalDuration', 0)
     
-    # Convert to frames (assuming 30fps) and add small safety margin
+    # Convert to frames (30fps)
     fps = 30
-    frames = int(total_duration * fps)
+    # Round down to nearest frame to match Remotion's calculation
+    total_frames = int(total_duration * fps)
     
-    # Return frame range as 0 to frames-1 to stay within bounds
-    return frames - 1
+    # Remotion's valid frame range is 0 to (total_frames - 1)
+    start_frame = 0
+    end_frame = total_frames - 1
+    
+    logger.info(f"Video duration: {total_duration}s, frames: {total_frames}, range: {start_frame}-{end_frame}")
+    return start_frame, end_frame
 
 def render_video(niche_name: str, composition_id: str):
     """Render video with specified composition."""
     logger.info(f"Rendering {composition_id} for niche: {niche_name}")
     
-    # Get timing data and calculate frames
+    # Get timing data and calculate frame range
     timing_path = os.path.join(PUBLIC_DIR, "metadata", "timing.json")
-    max_frame = calculate_frames(timing_path)
-    frames_arg = f"--frames=0-{max_frame}"
+    start_frame, end_frame = calculate_frames(timing_path)
+    frames_arg = f"--frames={start_frame}-{end_frame}"
     
     # Create ResultVideo directory if it doesn't exist
     result_video_dir = os.path.join(PUBLIC_DIR, "ResultVideo")

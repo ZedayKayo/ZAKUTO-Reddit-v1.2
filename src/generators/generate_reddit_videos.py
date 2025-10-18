@@ -1,0 +1,773 @@
+#!/usr/bin/env python3
+"""
+Main Reddit video generation script.
+Allows selecting formats and generating multiple videos from Reddit stories.
+"""
+
+import os
+import sys
+import json
+import time
+import traceback
+from pathlib import Path
+
+try:
+    import inquirer
+except ImportError:
+    print("Installing required package: inquirer...")
+    import subprocess
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "inquirer"])
+    import inquirer
+
+# Add src directory to Python path
+src_dir = str(Path(__file__).resolve().parent.parent)
+if src_dir not in sys.path:
+    sys.path.append(src_dir)
+
+from utils.logger_config import setup_logger
+from utils.paths import STORY_OUTPUT_DIR, ensure_directories_exist
+from utils.niche_loader import NicheLoader
+from generators.gen_content import main as generate_content
+from generators.gen_image_prompts import main as generate_image_prompts
+from generators.gen_image import main as generate_images
+from generators.gen_voice import main as generate_voice
+from generators.gen_timing import main as generate_timing
+from generators.gen_music import main as generate_music
+from generators.gen_thumbnail import main as generate_thumbnail
+from generators.gen_ytb_metadata import main as generate_ytb_metadata
+from generators.video_renderer import render_video
+from utils.paths import PROJECT_ROOT
+
+logger = setup_logger(__name__)
+
+def get_available_niches():
+    """Get list of available niches from config directory."""
+    niche_dir = os.path.join(PROJECT_ROOT, "config", "niches")
+    niche_files = [f for f in os.listdir(niche_dir) if f.endswith('.json')]
+    return [os.path.splitext(f)[0] for f in niche_files]
+
+def select_niches():
+    """Interactive niche selection with modern UI."""
+    available_niches = get_available_niches()
+    
+    try:
+        questions = [
+            inquirer.Checkbox('niches',
+                            message="Select niches to process",
+                            choices=available_niches,
+                            default=[available_niches[0]])
+        ]
+        
+        answers = inquirer.prompt(questions)
+        selected = answers['niches'] if answers else []
+        
+        if selected:
+            print(f"\n✅ Selected niches: {', '.join(selected)}")
+            return selected
+        return []
+        
+    except Exception as e:
+        print(f"❌ Error with niche selection: {e}")
+        return []
+
+def setup_niche_plan(niche_name: str) -> tuple[list, list]:
+    """Set up the video generation plan for a niche without executing it."""
+    print(f"\n🎬 Setting up plan for niche: {niche_name}")
+    print("=" * 50)
+    
+    try:
+        # Step 1: Fetch fresh Reddit stories
+        print("\n=== Fetching Fresh Reddit Stories ===")
+        from generators.redditStoryFetcher import main as fetch_reddit_stories
+        sys.argv = [sys.argv[0], '--niche', niche_name]
+        success = fetch_reddit_stories()
+        
+        if success is False:  # Explicitly check for False as None is a valid return
+            print("❌ Failed to fetch stories for this niche")
+            return [], []
+
+        # Step 2: Load stories
+        stories = load_stories(niche_name)
+        if not stories:
+            print("❌ No stories found for this niche. Please try again later.")
+            return [], []
+            
+        # Print fetched stories summary
+        print(f"\nFetched {len(stories)} stories:")
+        for i, story in enumerate(stories[:5], 1):
+            print(f"{i}. {story['title'][:50]}...")
+            print(f"   Score: {story.get('score', 'N/A')}, Comments: {story.get('num_comments', 'N/A')}")
+        if len(stories) > 5:
+            print(f"... and {len(stories) - 5} more stories\n")
+            
+        # Step 3: Select video formats
+        selected_formats = select_video_formats()
+        if not selected_formats:
+            print("👋 No formats selected for this niche")
+            return [], []
+            
+        # Step 4: Get video counts for each format
+        format_plan = get_story_counts(selected_formats, len(stories))
+        
+        # Step 5: Return the plan and stories
+        return format_plan, stories
+        
+    except Exception as e:
+        logger.error(f"Niche setup failed: {str(e)}")
+        print(f"❌ Error setting up niche {niche_name}: {e}")
+        return [], []
+
+def process_niche(niche_name: str, format_plan: list, stories: list, upload: bool = False, story_index: int = None) -> bool:
+    """Process a single niche with a pre-defined plan."""
+    try:
+        if story_index is not None:
+            if 0 <= story_index < len(stories):
+                story = stories[story_index]
+                format_name = format_plan[0]['format'] if format_plan else 'video'
+                success = process_story(
+                    niche_name=niche_name,
+                    story=story,
+                    format_name=format_name,
+                    story_index=story_index,
+                    current=1,
+                    total=1,
+                    auto_upload=upload
+                )
+                return success
+            else:
+                print(f"❌ Story index {story_index} is out of range (0-{len(stories)-1})")
+                return False
+            
+        # Generate videos according to plan
+        generate_videos(niche_name, format_plan, stories, upload)
+        return True
+        
+    except Exception as e:
+        logger.error(f"Niche processing failed: {str(e)}")
+        print(f"❌ Error processing niche {niche_name}: {e}")
+        return False
+
+def load_stories(niche_name: str):
+    """Load Reddit stories from JSON file."""
+    stories_file = os.path.join(STORY_OUTPUT_DIR, "reddit_stories.json")
+    try:
+        if not os.path.exists(stories_file):
+            raise FileNotFoundError(f"Reddit stories file not found: {stories_file}")
+            
+        with open(stories_file, 'r', encoding='utf-8') as f:
+            stories = json.load(f)
+            
+        if not stories:
+            raise ValueError("No stories found in stories file")
+            
+        return stories
+    except Exception as e:
+        logger.error(f"Error loading stories: {e}")
+        return []
+
+def select_video_formats():
+    """Interactive format selection with modern UI."""
+    formats = [
+        ('video', 'VideoHorizontal (16:9 landscape)'),
+        ('short', 'VideoVertical (9:16 portrait)'),
+        ('splitShort', 'VideoSplitVertical (top image + bottom video)'),
+        ('shortStockVideo', 'VideoVerticalStockVideo (vertical with stock bg)')
+    ]
+    
+    try:
+        questions = [
+            inquirer.Checkbox('formats',
+                            message="Select video formats to generate",
+                            choices=[(f[1], f[0]) for f in formats],
+                            default=['video'])
+        ]
+        
+        answers = inquirer.prompt(questions)
+        return answers['formats'] if answers else []
+        
+    except Exception as e:
+        print(f"❌ Error with format selection: {e}")
+        print("💡 Falling back to manual selection...")
+        return select_formats_fallback()
+
+def select_formats_fallback():
+    """Fallback method for format selection."""
+    formats = {
+        '1': ('video', 'VideoHorizontal (16:9 landscape)'),
+        '2': ('short', 'VideoVertical (9:16 portrait)'),
+        '3': ('splitShort', 'VideoSplitVertical (top image + bottom video)'),
+        '4': ('shortStockVideo', 'VideoVerticalStockVideo (vertical with stock bg)')
+    }
+    
+    print("\n📹 Available Video Formats:")
+    print("=" * 50)
+    for key, (format_id, desc) in formats.items():
+        print(f"{key}. {desc}")
+    print("\nSelection options:")
+    print("• Enter numbers (e.g., '1,3' or '1 3')")
+    print("• Enter 'all' for all formats")
+    print("• Enter 'q' to quit")
+    
+    while True:
+        selection = input("\n👉 Select formats: ").strip().lower()
+        
+        if selection == 'q':
+            return []
+            
+        if selection == 'all':
+            return [f[0] for f in formats.values()]
+            
+        try:
+            if ',' in selection:
+                indices = [x.strip() for x in selection.split(',')]
+            else:
+                indices = [x.strip() for x in selection.split()]
+                
+            selected_formats = []
+            for idx in indices:
+                if idx in formats:
+                    selected_formats.append(formats[idx][0])
+                else:
+                    print(f"❌ Invalid selection: {idx}")
+                    break
+            else:
+                return selected_formats
+                
+        except ValueError:
+            print("❌ Invalid input. Please enter numbers, 'all', or 'q'")
+
+def get_story_counts(selected_formats, total_stories):
+    """Get video counts for each format with modern UI."""
+    format_plan = []
+    
+    try:
+        print(f"\n📚 Total stories available: {total_stories}")
+        remaining_stories = total_stories
+        
+        for format_name in selected_formats:
+            format_display = {
+                'video': 'VideoHorizontal (16:9 landscape)',
+                'short': 'VideoVertical (9:16 portrait)', 
+                'splitShort': 'VideoSplitVertical (top image + bottom video)'
+            }.get(format_name, format_name)
+            
+            # Ask how many stories for this format
+            questions = [
+                inquirer.List('action',
+                            message=f"Generate {format_display} videos?",
+                            choices=['Skip', 'Custom amount'],
+                            default='Custom amount')
+            ]
+            
+            answers = inquirer.prompt(questions)
+            if not answers:
+                continue
+                
+            action = answers['action']
+            if action == 'Skip':
+                continue
+                
+            while True:
+                try:
+                    count = int(input(f"  📹 How many {format_display} videos? (max {remaining_stories}): "))
+                    if count < 0 or count > remaining_stories:
+                        print(f"❌ Please enter a number between 0 and {remaining_stories}")
+                        continue
+                    elif count == 0:
+                        break
+                    else:
+                        remaining_stories -= count
+                        format_plan.append({
+                            'format': format_name,
+                            'count': count,
+                            'format_display': format_display
+                        })
+                        break
+                except ValueError:
+                    print("❌ Please enter a valid number")
+                    
+    except Exception as e:
+        print(f"❌ Error with story distribution: {e}")
+        print("💡 Falling back to manual input...")
+        return get_story_counts_fallback(selected_formats, total_stories)
+        
+    return format_plan
+
+def get_story_counts_fallback(selected_formats, total_stories):
+    """Fallback method for getting story counts."""
+    format_plan = []
+    remaining_stories = total_stories
+    
+    print(f"\n📚 Total stories available: {total_stories}")
+    
+    for format_name in selected_formats:
+        format_display = {
+            'video': 'VideoHorizontal (16:9 landscape)',
+            'short': 'VideoVertical (9:16 portrait)', 
+            'splitShort': 'VideoSplitVertical (top image + bottom video)',
+            'shortStockVideo': 'VideoVerticalStockVideo (vertical with stock bg)'
+        }.get(format_name, format_name)
+        
+        while True:
+            try:
+                count = input(f"  📹 How many {format_display} videos? (0-{remaining_stories}, 0 to skip): ").strip()
+                count = int(count)
+                
+                if count < 0 or count > remaining_stories:
+                    print(f"❌ Please enter a number between 0 and {remaining_stories}")
+                    continue
+                
+                if count > 0:
+                    remaining_stories -= count
+                    format_plan.append({
+                        'format': format_name,
+                        'count': count,
+                        'format_display': format_display
+                    })
+                
+                break
+                
+            except ValueError:
+                print("❌ Please enter a valid number")
+    
+    return format_plan
+
+def confirm_plan(format_plan, stories):
+    """Display and confirm the video generation plan."""
+    if not format_plan:
+        print("\n⚠️ No videos selected for generation.")
+        return False
+    
+    print(f"\n📋 REDDIT VIDEO GENERATION PLAN")
+    print("=" * 50)
+    
+    total_videos = 0
+    for item in format_plan:
+        print(f"🎬 {item['format_display']}: {item['count']} videos")
+        total_videos += item['count']
+    
+    if total_videos > len(stories):
+        print(f"\n❌ Error: Plan requires {total_videos} videos but only {len(stories)} stories available")
+        return False
+    
+    print(f"\n📊 Total videos to generate: {total_videos}")
+    
+    # Estimate time
+    avg_time_per_video = 7  # minutes (rough estimate for Reddit videos)
+    estimated_time = total_videos * avg_time_per_video
+    
+    print(f"⏱️ Estimated time: ~{estimated_time} minutes")
+    print(f"💡 Videos will be generated in order from shortest to longest story")
+    print()
+    
+    while True:
+        confirm = input("👉 Proceed with this plan? (y/n): ").strip().lower()
+        if confirm in ['y', 'yes']:
+            return True
+        elif confirm in ['n', 'no']:
+            return False
+        else:
+            print("Please enter 'y' or 'n'")
+
+def process_story(niche_name: str, story: dict, format_name: str, story_index: int, current: int, total: int, auto_upload=False):
+    """Process a single Reddit story into a video."""
+    try:
+        ensure_directories_exist()
+        
+        print(f"\n📹 Video {current}/{total}")
+        print(f"🎯 Story #{story_index}: {story['title'][:50]}...")
+        print(f"📐 Format: {format_name}")
+        
+        # 1. Process and enhance Reddit story content
+        print("\n=== Processing Reddit Story ===")
+        from generators.process_reddit_story import process_reddit_story
+        if not process_reddit_story(story_index):
+            raise Exception("Failed to process Reddit story")
+        
+        # Skip image generation for shortStockVideo format
+        if format_name != "shortStockVideo":
+            # 2. Generate image prompts from enhanced content
+            print("\n=== Generating Image Prompts ===")
+            sys.argv = [sys.argv[0], '--auto', niche_name]
+            generate_image_prompts()
+            
+            # Generate images (with proper dimensions for format)
+            print("\n=== Generating Images ===")
+            images_format = 'short' if format_name in ['short', 'splitShort'] else 'video'
+            sys.argv = [sys.argv[0], '--auto', niche_name, '--format', images_format]
+            if format_name == 'splitShort':
+                sys.argv += ['--width', '1080', '--height', '960']
+            generate_images()
+        else:
+            print("\n=== Skipping Image Generation (using stock video) ===")
+        
+        # 3. Generate voice
+        print("\n=== Generating Voice ===")
+        sys.argv = [sys.argv[0], '--auto', niche_name]
+        generate_voice()
+        
+        # 4. Generate timing
+        print("\n=== Generating Timing ===")
+        sys.argv = [sys.argv[0], '--auto', niche_name]
+        generate_timing()
+        
+        # 5. Generate background music
+        print("\n=== Generating Background Music ===")
+        sys.argv = [sys.argv[0], '--auto', niche_name]
+        generate_music()
+        
+        # 6. Generate thumbnail
+        print("\n=== Generating Thumbnail ===")
+        sys.argv = [sys.argv[0], '--auto', niche_name]
+        generate_thumbnail()
+        
+        # 7. Render video in appropriate format
+        print("\n=== Rendering Video ===")
+        if format_name == "video":
+            render_video(niche_name, "VideoHorizontal")
+        elif format_name == "short":
+            render_video(niche_name, "VideoVertical")
+        elif format_name == "splitShort":
+            render_video(niche_name, "VideoSplitVertical")
+        elif format_name == "shortStockVideo":
+            render_video(niche_name, "VideoVerticalStockVideo")
+            
+        # 8. Generate YouTube metadata
+        print("\n=== Generating YouTube Metadata ===")
+        sys.argv = [sys.argv[0], '--auto', niche_name]
+        generate_ytb_metadata()
+
+        # 9. Upload to YouTube if requested
+        if auto_upload:
+            print("\n=== Uploading to YouTube ===")
+            from generators.ytb_uploader import upload_video
+            try:
+                # Get video path and metadata
+                video_path = os.path.join(os.path.dirname(__file__), "..", "..", "remotion", "public", "ResultVideo", "product.mp4")
+                metadata_path = os.path.join(os.path.dirname(__file__), "..", "..", "remotion", "public", "metadata", "generated_ytb_metadata.json")
+                
+                if not os.path.exists(video_path):
+                    raise FileNotFoundError(f"Video file not found: {video_path}")
+                if not os.path.exists(metadata_path):
+                    raise FileNotFoundError(f"Metadata file not found: {metadata_path}")
+                    
+                with open(metadata_path, 'r', encoding='utf-8') as f:
+                    metadata = json.load(f)
+                
+                # Get YouTube config and service
+                from generators.ytb_uploader import get_niche_youtube_config, get_authenticated_service
+                account_name, channel_name = get_niche_youtube_config(niche_name)
+                service = get_authenticated_service(account_name, channel_name)
+                if not service:
+                    raise Exception("Failed to authenticate with YouTube")
+                
+                # Upload the video
+                upload_video(service, video_path, metadata)
+                print("✅ Video uploaded to YouTube successfully!")
+            except Exception as e:
+                print(f"❌ Error uploading to YouTube: {str(e)}")
+                traceback.print_exc()
+        
+        print(f"✅ Video {current} completed successfully!")
+        return True
+        
+    except Exception as e:
+        print(f"❌ Error generating video {current}: {e}")
+        logger.error(f"Error processing story {story_index}: {e}")
+        return False
+
+def generate_videos(niche_name: str, format_plan: list, stories: list, auto_upload=False):
+    """Generate videos according to the plan."""
+    if not format_plan:
+        return
+    
+    # Sort stories by length for optimal processing
+    stories.sort(key=lambda x: len(x['content'].split()))
+    
+    total_videos = sum(item['count'] for item in format_plan)
+    current_video = 0
+    current_story = 0
+    
+    print(f"\n🚀 Starting Reddit video generation...")
+    print("=" * 50)
+    
+    start_time = time.time()
+    
+    for plan_item in format_plan:
+        format_name = plan_item['format']
+        count = plan_item['count']
+        format_display = plan_item['format_display']
+        
+        print(f"\n🎬 Generating {count} {format_display} videos")
+        
+        for i in range(count):
+            current_video += 1
+            
+            if current_story >= len(stories):
+                print("❌ Ran out of stories!")
+                break
+            
+            story = stories[current_story]
+            success = process_story(
+                niche_name=niche_name,
+                story=story,
+                format_name=format_name,
+                story_index=current_story,
+                current=current_video,
+                total=total_videos,
+                auto_upload=auto_upload
+            )
+            
+            current_story += 1
+            
+            # Add delay between videos
+            if current_video < total_videos:
+                print("⏳ Waiting 10 seconds before next video...")
+                time.sleep(10)
+    
+    end_time = time.time()
+    duration = (end_time - start_time) / 60
+    
+    print(f"\n🎉 ALL VIDEOS COMPLETED!")
+    print(f"📊 Generated: {current_video} videos")
+    print(f"⏱️ Total time: {duration:.1f} minutes")
+
+def main():
+    """Main function."""
+    import argparse
+    parser = argparse.ArgumentParser(description="Generate videos from Reddit stories")
+    parser.add_argument('--niche', help='Optional: Process specific niche only')
+    parser.add_argument('--story-index', type=int, help='Optional: Process only this story index')
+    parser.add_argument('--upload', action='store_true', help='Auto-upload to YouTube after generation')
+    
+    args = parser.parse_args()
+    
+    print("🎬 REDDIT VIDEO GENERATION")
+    print("=" * 50)
+    
+    # Get list of niches to process
+    niches_to_process = []
+    if args.niche:
+        niches_to_process = [args.niche]
+    else:
+        niches_to_process = select_niches()
+        
+    if not niches_to_process:
+        print("👋 No niches selected. Goodbye!")
+        return 0
+
+    # If upload flag not provided, ask user
+    if not args.upload:
+        try:
+            questions = [
+                inquirer.List('upload',
+                            message="Would you like to upload videos to YouTube?",
+                            choices=['Yes', 'No'],
+                            default='No')
+            ]
+            answers = inquirer.prompt(questions)
+            args.upload = answers and answers['upload'] == 'Yes'
+        except Exception:
+            # Fallback to simple input if inquirer fails
+            while True:
+                response = input("\n👉 Upload videos to YouTube? (y/n): ").strip().lower()
+                if response in ['y', 'yes']:
+                    args.upload = True
+                    break
+                elif response in ['n', 'no']:
+                    args.upload = False
+                    break
+                else:
+                    print("Please enter 'y' or 'n'")
+    
+    try:
+        print(f"\n🎬 Setting up plans for {len(niches_to_process)} niches: {', '.join(niches_to_process)}")
+        print("=" * 50)
+        
+        # First, set up plans for all niches
+        niche_plans = []
+        for i, niche in enumerate(niches_to_process, 1):
+            print(f"\n📝 Setting up niche {i}/{len(niches_to_process)}: {niche}")
+            format_plan, stories = setup_niche_plan(niche)
+            
+            if format_plan and stories:
+                print(f"\n📋 Plan for {niche}:")
+                for item in format_plan:
+                    print(f"  • {item['format_display']}: {item['count']} videos")
+                niche_plans.append({
+                    'niche': niche,
+                    'format_plan': format_plan,
+                    'stories': stories
+                })
+            else:
+                print(f"❌ Could not create plan for {niche}")
+                
+        if not niche_plans:
+            print("\n❌ No valid plans created. Exiting.")
+            return 1
+            
+        # Confirm all plans
+        print("\n📋 FINAL GENERATION PLAN")
+        print("=" * 50)
+        total_videos = 0
+        for plan in niche_plans:
+            niche_total = sum(item['count'] for item in plan['format_plan'])
+            total_videos += niche_total
+            print(f"\n🎬 {plan['niche']}:")
+            for item in plan['format_plan']:
+                print(f"  • {item['format_display']}: {item['count']} videos")
+                
+        print(f"\n📊 Total videos across all niches: {total_videos}")
+        avg_time_per_video = 7  # minutes
+        total_time = total_videos * avg_time_per_video
+        print(f"⏱️ Estimated total time: ~{total_time} minutes ({total_time/60:.1f} hours)")
+        
+        while True:
+            confirm = input("\n👉 Proceed with all plans? (y/n): ").strip().lower()
+            if confirm in ['y', 'yes']:
+                break
+            elif confirm in ['n', 'no']:
+                print("👋 Operation cancelled.")
+                return 0
+                
+        # Now execute all plans
+        successful_niches = []
+        failed_niches = []
+        
+        for i, plan in enumerate(niche_plans, 1):
+            print(f"\n📺 Executing plan {i}/{len(niche_plans)}: {plan['niche']}")
+            success = process_niche(
+                niche_name=plan['niche'],
+                format_plan=plan['format_plan'],
+                stories=plan['stories'],
+                upload=args.upload,
+                story_index=args.story_index
+            )
+            
+            if success:
+                successful_niches.append(plan['niche'])
+            else:
+                failed_niches.append(plan['niche'])
+            
+            # Add delay between niches
+            if i < len(niche_plans):
+                print("\n⏳ Waiting 30 seconds before next niche...")
+                time.sleep(30)
+        
+        # Print final summary
+        print("\n🎯 PROCESSING COMPLETE")
+        print("=" * 50)
+        if successful_niches:
+            print(f"✅ Successfully processed {len(successful_niches)} niches:")
+            for niche in successful_niches:
+                print(f"  • {niche}")
+        if failed_niches:
+            print(f"\n❌ Failed to process {len(failed_niches)} niches:")
+            for niche in failed_niches:
+                print(f"  • {niche}")
+        
+        # Only shutdown if all niches were successful
+        if failed_niches:
+            print("\n⚠️ Some niches failed - skipping automatic shutdown")
+            return 1
+        else:
+            print("\n✅ All niches processed successfully!")
+            print("💤 Shutting down the computer in 60 seconds...")
+            try:
+                import subprocess
+                subprocess.run(['shutdown', '/s', '/t', '60', '/c', "Video generation completed. Computer will shut down in 60 seconds."])
+                print("👋 You can cancel shutdown by running 'shutdown /a' in terminal")
+            except Exception as e:
+                logger.error(f"Failed to initiate shutdown: {e}")
+            return 0
+        if not stories:
+            print("👋 No stories found. Goodbye!")
+            return 1
+            
+        if args.story_index is not None:
+            # Single story mode
+            if 0 <= args.story_index < len(stories):
+                story = stories[args.story_index]
+                # Use first selected format instead of hardcoding 'video'
+                format_name = selected_formats[0] if selected_formats else 'video'
+                success = process_story(
+                    niche_name=args.niche,
+                    story=story,
+                    format_name=format_name,
+                    story_index=args.story_index,
+                    current=1,
+                    total=1,
+                    auto_upload=args.upload
+                )
+                return 0 if success else 1
+            else:
+                print(f"❌ Story index {args.story_index} is out of range (0-{len(stories)-1})")
+                return 1
+        
+        # Step 4: Get video counts for each format
+        format_plan = get_story_counts(selected_formats, len(stories))
+        
+        # Step 5: Confirm plan
+        # Get list of niches to process
+        niches_to_process = []
+        if args.niche:
+            niches_to_process = [args.niche]
+        else:
+            niches_to_process = select_niches()
+            
+        if not niches_to_process:
+            print("👋 No niches selected. Goodbye!")
+            return 0
+            
+        print(f"\n🎬 Processing {len(niches_to_process)} niches: {', '.join(niches_to_process)}")
+        print("=" * 50)
+        
+        # Process each niche
+        successful_niches = []
+        failed_niches = []
+        
+        for i, niche in enumerate(niches_to_process, 1):
+            print(f"\n📺 Processing niche {i}/{len(niches_to_process)}: {niche}")
+            success = process_niche(niche, args.upload, args.story_index)
+            if success:
+                successful_niches.append(niche)
+            else:
+                failed_niches.append(niche)
+                
+        # Print final summary
+        print("\n🎯 PROCESSING COMPLETE")
+        print("=" * 50)
+        if successful_niches:
+            print(f"✅ Successfully processed {len(successful_niches)} niches:")
+            for niche in successful_niches:
+                print(f"  • {niche}")
+        if failed_niches:
+            print(f"\n❌ Failed to process {len(failed_niches)} niches:")
+            for niche in failed_niches:
+                print(f"  • {niche}")
+                
+        # Initiate shutdown if all niches were successful
+        if failed_niches:
+            print("\n⚠️ Some niches failed - skipping automatic shutdown")
+            return 1
+        else:
+            print("\n✅ All niches processed successfully!")
+            print("💤 Shutting down the computer in 60 seconds...")
+            
+            # Run shutdown command with a 60-second delay
+            try:
+                import subprocess
+                subprocess.run(['shutdown', '/s', '/t', '60', '/c', "Video generation completed. Computer will shut down in 60 seconds."])
+                print("👋 You can cancel shutdown by running 'shutdown /a' in terminal")
+            except Exception as e:
+                logger.error(f"Failed to initiate shutdown: {e}")
+            
+            return 0
+        
+    except Exception as e:
+        logger.error(f"Script failed: {str(e)}")
+        print(f"❌ Error: {e}")
+        return 1
+
+if __name__ == "__main__":
+    exit(main())

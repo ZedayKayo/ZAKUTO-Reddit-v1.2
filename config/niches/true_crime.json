@@ -51,20 +51,25 @@
     },
     "prompts": {
         "content": {
-            "default": "1",
-            "alternates": []
+            "video": {
+                "prompts": [
+                    "true_crime_video_prompt",
+                    "true_crime_video_prompt_2",
+                    "true_crime_video_prompt_3"
+                ]
+            },
+            "short": {
+                "prompts": [
+                    "true_crime_short_prompt",
+                    "true_crime_short_prompt_2"
+                ]
+            }
         },
         "image": {
-            "default": "true_crime_image_theme_prompt",
-            "alternates": []
-        },
-        "thumbnail": {
-            "default": "true_crime_thumb_prompt",
-            "alternates": []
+            "prompts": ["true_crime_image_theme_prompt", "true_crime_image_theme_prompt_2"]
         },
         "metadata": {
-            "default": "ytb_metadata_prompt",
-            "alternates": []
+            "prompts": ["ytb_metadata_prompt", "ytb_metadata_prompt_2"]
         }
     },
     "youtube": {

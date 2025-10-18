@@ -71,24 +71,52 @@ def setup_channel_credentials(account_name, channel_name):
         print(f"❌ Error setting up credentials: {str(e)}")
         return False
 
+def discover_all_channels():
+    """Discover all available account/channel combinations."""
+    channels = []
+    g_accounts_dir = Path(__file__).resolve().parent.parent / "config" / "g_accounts"
+    
+    if not g_accounts_dir.exists():
+        return channels
+    
+    # Scan all Google accounts
+    for account_dir in g_accounts_dir.iterdir():
+        if account_dir.is_dir() and account_dir.name.startswith("googleAccount_"):
+            account_name = account_dir.name
+            channels_dir = account_dir / "channels"
+            
+            if channels_dir.exists():
+                # Scan all channels in this account
+                for channel_dir in channels_dir.iterdir():
+                    if channel_dir.is_dir():
+                        channel_name = channel_dir.name
+                        channels.append((account_name, channel_name))
+    
+    return sorted(channels)
+
 def main():
     """Main setup function."""
     print("🔧 YouTube Channel Credentials Setup")
     print("=" * 50)
     
-    # Default channels for googleAccount_1
-    default_channels = [
-        ("googleAccount_1", "honesty_first"),
-        ("googleAccount_1", "true_crime"), 
-        ("googleAccount_1", "sleepy_trip")
-    ]
+    # Discover all available channels
+    all_channels = discover_all_channels()
+    
+    if not all_channels:
+        print("❌ No YouTube channels found in config/g_accounts/")
+        print("Please make sure your account structure is set up correctly.")
+        return
+    
+    # Default channels (first 3 from googleAccount_1 if they exist)
+    default_channels = [(acc, ch) for acc, ch in all_channels if acc == "googleAccount_1"][:3]
     
     print("Available setup options:")
     print("1. Setup all default channels (honesty_first, true_crime, sleepy_trip)")
     print("2. Setup specific channel")
     print("3. Custom account/channel")
+    print("4. Show all channels status")
     
-    choice = input("\nSelect option (1-3): ").strip()
+    choice = input("\nSelect option (1-4): ").strip()
     
     if choice == "1":
         # Setup all default channels
@@ -100,15 +128,15 @@ def main():
         print(f"\n🎉 Setup complete! {success_count}/{len(default_channels)} channels configured.")
         
     elif choice == "2":
-        # Setup specific channel from defaults
-        print("\nAvailable channels:")
-        for i, (account, channel) in enumerate(default_channels, 1):
+        # Setup specific channel from all available
+        print("\nAll available channels:")
+        for i, (account, channel) in enumerate(all_channels, 1):
             print(f"{i}. {account}/{channel}")
         
         try:
             channel_choice = int(input("Select channel number: ")) - 1
-            if 0 <= channel_choice < len(default_channels):
-                account, channel = default_channels[channel_choice]
+            if 0 <= channel_choice < len(all_channels):
+                account, channel = all_channels[channel_choice]
                 setup_channel_credentials(account, channel)
             else:
                 print("Invalid choice.")
@@ -124,6 +152,29 @@ def main():
             setup_channel_credentials(account, channel)
         else:
             print("Both account and channel names are required.")
+    
+    elif choice == "4":
+        # Show all channels status
+        print(f"\n📋 All Available Channels ({len(all_channels)} found):")
+        print("=" * 60)
+        
+        for account, channel in all_channels:
+            try:
+                client_file, credentials_file = get_channel_paths(account, channel)
+                
+                # Check client.json
+                client_status = "✅" if os.path.exists(client_file) else "❌"
+                
+                # Check credentials
+                creds_status = "✅" if os.path.exists(credentials_file) else "❌"
+                
+                print(f"{account}/{channel}")
+                print(f"  Client.json: {client_status}")
+                print(f"  Credentials: {creds_status}")
+                print()
+                
+            except Exception as e:
+                print(f"{account}/{channel}: Error - {str(e)}")
     
     else:
         print("Invalid choice.")

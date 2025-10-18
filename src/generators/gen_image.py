@@ -21,8 +21,12 @@ if src_dir not in sys.path:
 # Available Pollinations AI models
 POLLINATIONS_MODELS = ['flux']  # Using only flux model for reliability
 
+# Import PIL errors for exception handling
+from PIL.Image import UnidentifiedImageError
+
 from utils.paths import IMAGE_OUTPUT_DIR, IMAGE_PROMPTS_OUTPUT_DIR
 from utils.logger_config import setup_logger
+from utils.niche_loader import NicheLoader
 
 # Set up logger
 logger = setup_logger(__name__)
@@ -31,6 +35,89 @@ from utils.video_config import VIDEO_CONFIG, DEFAULT_FORMAT
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+def generate_images(prompts: list, niche_name: str, story_id: str) -> list:
+    """
+    Generate images from a list of prompts.
+    
+    Args:
+        prompts: List of image prompts
+        niche_name: Name of the niche for style configuration
+        story_id: ID of the story for organizing outputs
+        
+    Returns:
+        List of paths to generated images
+    """
+    # Create output directory for this story
+    output_dir = os.path.join(IMAGE_OUTPUT_DIR, story_id)
+    os.makedirs(output_dir, exist_ok=True)
+    
+    generated_images = []
+    for i, prompt in enumerate(prompts):
+        try:
+            # Generate unique filename for this image
+            image_filename = f"img_scene_{i:04d}.png"
+            image_path = os.path.join(output_dir, image_filename)
+            
+            # Skip if image already exists
+            if os.path.exists(image_path):
+                generated_images.append(image_path)
+                continue
+                
+            # Select random model from available models
+            model = random.choice(POLLINATIONS_MODELS)
+            
+            # Get video format configuration
+            niche_config = NicheLoader().get_niche(niche_name)
+            video_format = niche_config.get('video_formats', ['video'])[0]  # Use first format if multiple
+            dimensions = VIDEO_CONFIG[video_format]
+            
+            # Extract prompt text from the dictionary
+            prompt_text = prompt.get('prompt', '') if isinstance(prompt, dict) else str(prompt)
+            
+            # Construct the API URL with the prompt
+            encoded_prompt = urllib.parse.quote(prompt_text)
+            api_url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?model={model}&width={dimensions['width']}&height={dimensions['height']}"
+            
+            # Download the generated image with retries
+            max_retries = 3
+            retry_delay = 2
+            success = False
+            
+            for retry in range(max_retries):
+                try:
+                    response = requests.get(api_url, timeout=30)
+                    if response.status_code == 200:
+                        # Save the image
+                        img = Image.open(BytesIO(response.content))
+                        img.save(image_path)
+                        generated_images.append(image_path)
+                        logger.info(f"Generated image {i+1}/{len(prompts)}: {image_filename}")
+                        success = True
+                        break
+                    elif response.status_code in [502, 503, 504]:  # Common temporary errors
+                        logger.warning(f"Attempt {retry + 1}/{max_retries}: Server error {response.status_code}, retrying in {retry_delay}s...")
+                        time.sleep(retry_delay)
+                        retry_delay *= 2  # Exponential backoff
+                    else:
+                        logger.error(f"Failed to generate image {i+1}: HTTP {response.status_code}")
+                        break
+                except (requests.exceptions.RequestException, UnidentifiedImageError) as e:
+                    logger.warning(f"Attempt {retry + 1}/{max_retries}: Error: {str(e)}, retrying in {retry_delay}s...")
+                    time.sleep(retry_delay)
+                    retry_delay *= 2
+            
+            if not success:
+                logger.error(f"Failed to generate image {i+1} after {max_retries} attempts")
+            
+            # Add a delay between images to avoid rate limiting
+            time.sleep(2)
+                
+        except Exception as e:
+            logger.error(f"Error generating image {i+1}: {e}")
+            continue
+    
+    return generated_images
 
 def get_next_scene_number(output_dir):
     """Get the next scene number by checking existing files."""

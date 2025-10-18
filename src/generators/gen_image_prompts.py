@@ -44,8 +44,13 @@ def get_theme_prompt(niche_name: str) -> str:
     with open(niche_config_path, 'r') as f:
         niche_config = json.load(f)
     
-    # Get prompt name from config
-    prompt_name = niche_config["prompts"]["image"]["default"]
+    # Get available prompts from config
+    prompts = niche_config["prompts"]["image"]["prompts"]
+    
+    # Randomly select one prompt
+    import random
+    prompt_name = random.choice(prompts)
+    logger.info(f"Selected image prompt: {prompt_name}")
     
     # Read prompt file
     prompt_path = os.path.join(CONFIG_DIR, "prompts", "image", f"{prompt_name}.txt")

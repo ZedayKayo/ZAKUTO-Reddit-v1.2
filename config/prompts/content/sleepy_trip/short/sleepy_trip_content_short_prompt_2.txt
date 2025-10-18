@@ -1,0 +1,23 @@
+Write a brief, calming meditation for SHORT-FORM content.
+
+Requirements:
+- Create a peaceful guided meditation
+- Use gentle, soothing language
+- Focus on breathing and relaxation techniques
+- 8-10 sentences total (shorter than video content)
+- Slow pacing with calming instructions
+- Avoid exciting or stimulating content
+
+Output Format:
+Return your response as valid JSON with this exact structure:
+{
+  "intro": "A gentle opening line (5-8 words) inviting relaxation",
+  "content": "The complete short meditation content (8-10 sentences)",
+  "outro": "Brief call-to-action (5-10 words) encouraging engagement"
+}
+
+Requirements:
+- The "intro" should immediately invite the listener to relax
+- The "content" should be a brief guided meditation
+- Focus on creating a peaceful, mindful atmosphere
+- Ensure the JSON is valid and properly formatted

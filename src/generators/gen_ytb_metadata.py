@@ -35,6 +35,16 @@ def get_thumbnail_path() -> str:
 
 
 
+def get_metadata_prompt(niche_config, prompt_loader):
+    """Get the metadata prompt to use. If multiple prompts exist, use the first one."""
+    try:
+        prompts = niche_config['prompts']['metadata']['prompts']
+        if prompts and len(prompts) > 0:
+            return prompt_loader.get_prompt('metadata', prompts[0])
+    except (KeyError, IndexError):
+        pass
+    return None
+
 def get_generated_content(niche_name=None):
     """
     Get the latest generated content from the content output directory.
@@ -118,13 +128,14 @@ def get_generated_content(niche_name=None):
         logger.error(f"Error reading generated content: {e}")
     return None
 
-def generate_optimized_youtube_metadata(story_text: str, niche_name: str = "true_crime") -> dict:
+def generate_optimized_youtube_metadata(story_text: str, niche_name: str, prompt_text: str = None) -> dict:
     """
     Generate SEO-optimized YouTube metadata using Gemini AI.
     
     Args:
         story_text (str): The generated content to base metadata on
         niche_name (str): The niche category for context
+        prompt_text (str): Optional custom prompt from niche config
         
     Returns:
         dict: Optimized YouTube metadata with title, description, and tags
@@ -317,127 +328,54 @@ def generate_metadata(prompt: str, output_path: str, niche_name=None) -> bool:
 def main():
     parser = argparse.ArgumentParser(description='Generate YouTube metadata')
     parser.add_argument('--auto', type=str, help='Run in auto mode with specified niche')
-    parser.add_argument('--niche', type=str, help='Name of the niche to use for metadata generation')
-    parser.add_argument('--prompt', type=str, help='Direct metadata template input')
-    parser.add_argument('--file', type=str, help='Path to file containing the metadata template')
     args = parser.parse_args()
 
-    prompt_loader = PromptLoader()
+    if not args.auto:
+        print("Error: --auto <niche_name> is required")
+        return 1
+
+    niche_name = args.auto
     niche_loader = NicheLoader()
+    prompt_loader = PromptLoader()
     
     # Create output directory if it doesn't exist
     os.makedirs(METADATA_OUTPUT_DIR, exist_ok=True)
+    
+    # Load niche config and get metadata prompt if available
+    niche_config = niche_loader.get_niche(niche_name)
+    if not niche_config:
+        print(f"Failed to load niche configuration for: {niche_name}")
+        return 1
 
-    prompt = None
-
-    if args.auto or args.niche:
-        # Auto/niche mode - use niche configuration
-        niche_name = args.auto or args.niche
-        prompt_config = niche_loader.get_prompts_for_generator(niche_name, 'metadata')
-        if not prompt_config:
-            print(f"No metadata configuration found for niche '{niche_name}'")
-            return
-
-        # Use default prompt from niche
-        default_prompt = prompt_config.get('default')
-        if not default_prompt:
-            print(f"No default metadata prompt specified for niche '{niche_name}'")
-            return
-            
-        prompt = prompt_loader.get_prompt('metadata', default_prompt)
-        if not prompt:
-            print(f"Could not load prompt '{default_prompt}'")
-            return
-            
-        print(f"Using niche '{niche_name}' with prompt '{default_prompt}'")
-
-    elif args.prompt:
-        # Direct prompt input
-        prompt = args.prompt
-
-    elif args.file:
-        # Load prompt from file
-        try:
-            with open(args.file, 'r', encoding='utf-8') as f:
-                prompt = f.read().strip()
-                if not prompt:
-                    print("Error: Prompt file is empty")
-                    return
-        except Exception as e:
-            print(f"Error reading prompt file: {e}")
-            return
-
+    # Get the metadata prompt if available
+    metadata_prompt = get_metadata_prompt(niche_config, prompt_loader)
+    prompt = metadata_prompt if metadata_prompt else None
+    
+    if metadata_prompt:
+        print(f"Using metadata prompt from niche configuration")
     else:
-        # Interactive mode
-        print("\nAvailable modes:")
-        print("1. niche  - Use niche configuration")
-        print("2. prompt - Enter prompt manually")
-        print("3. file   - Load prompt from file")
-        
-        while True:
-            mode = input("\nSelect mode (1-3): ").strip()
-            
-            if mode == "1":
-                # Show available niches
-                niches = niche_loader.list_niches()
-                if niches:
-                    print("\nAvailable niches:", niches)
-                    niche_name = input(f"Enter niche name (default: {niches[0]}): ").strip() or niches[0]
-                    prompt_config = niche_loader.get_prompts_for_generator(niche_name, 'metadata')
-                    if prompt_config:
-                        default_prompt = prompt_config.get('default')
-                        if default_prompt:
-                            prompt = prompt_loader.get_prompt('metadata', default_prompt)
-                            if prompt:
-                                break
-                    print(f"No valid metadata configuration found for niche '{niche_name}'")
-                else:
-                    print("No niche configurations found")
-            
-            elif mode == "2":
-                # Manual prompt input
-                print("\nEnter your metadata template (press Ctrl+Z on Windows or Ctrl+D on Unix then Enter when done):")
-                user_input = []
-                try:
-                    while True:
-                        line = input()
-                        user_input.append(line)
-                except EOFError:
-                    prompt = "\n".join(user_input).strip()
-                    if prompt:
-                        break
-                    print("No template entered")
-            
-            elif mode == "3":
-                # File input
-                filepath = input("\nEnter path to template file: ").strip()
-                try:
-                    with open(filepath, 'r', encoding='utf-8') as f:
-                        prompt = f.read().strip()
-                        if prompt:
-                            break
-                        print("Error: File is empty")
-                except FileNotFoundError:
-                    print(f"Error: File not found: {filepath}")
-            else:
-                print("Invalid choice. Please select 1, 2, or 3.")
+        print("No metadata prompt found in niche config, using default optimization")
 
-    # If we have a prompt, generate the metadata
-    if prompt and prompt.strip():
-        # Use fixed filename for generated metadata with .json extension
-        output_path = os.path.join(METADATA_OUTPUT_DIR, "generated_ytb_metadata.json")
-        
-        # Get niche name if in auto/niche mode
-        niche_name = None
-        if args.auto or args.niche:
-            niche_name = args.auto or args.niche
-        
-        # Generate the metadata
-        print(f"\nGenerating metadata to {output_path}...")
-        if generate_metadata(prompt, output_path, niche_name):
-            print("Metadata generation completed successfully.")
-        else:
-            print("Failed to generate metadata.")
+    # Get content to generate metadata for
+    content = get_generated_content(niche_name)
+    if not content:
+        print("No content found to generate metadata for!")
+        return 1
+
+    # Generate metadata with or without custom prompt
+    metadata = generate_optimized_youtube_metadata(content, niche_name, prompt)
+
+    # Save the metadata
+    output_path = os.path.join(METADATA_OUTPUT_DIR, "generated_ytb_metadata.json")
+    try:
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+        with open(output_path, 'w', encoding='utf-8') as f:
+            json.dump(metadata, f, indent=2, ensure_ascii=False)
+        print(f"✅ Metadata saved to: {output_path}")
+        return 0
+    except Exception as e:
+        print(f"❌ Failed to save metadata: {e}")
+        return 1
 
 if __name__ == "__main__":
-    main()
+    exit(main())

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shift Happens Thumbnail</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            width: 1280px;
+            height: 720px;
+            background: linear-gradient(135deg, #ffffff 0%, #ffffff 50%, #ffffff 100%);
+            position: relative;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .thumbnail-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        
+        .content-wrapper {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Dreamy Post Styles for Sleepy Trip */
+        .facebook-post {
+            background: linear-gradient(145deg, #ffffff 0%, #ffffff 100%);
+            background-image: radial-gradient(circle at 30% 70%, rgba(147, 112, 219, 0.1) 0%, transparent 50%);
+            border-radius: 0;
+            padding: 80px;
+            margin: 0;
+            box-shadow: none;
+            width: 100%;
+            height: 100%;
+            border: none;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            position: absolute;
+            top: 25px;
+            left: 25px;
+        }
+        
+        .full-story-badge {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            background: linear-gradient(135deg, #9370DB 0%, #87CEEB 100%);
+            color: #04040c;
+            padding: 18px 30px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 45px;
+            box-shadow: 0 8px 25px rgba(147,112,219,0.4);
+            z-index: 10;
+            text-shadow: 2px 2px 6px rgba(0,0,0,0.3);
+            font-family: 'Montserrat', sans-serif;
+            border: 5px solid black;
+        }
+        
+        .profile-section {
+            display: flex;
+            align-items: center;
+        }
+        
+        .profile-pic {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            overflow: hidden;
+            margin-right: 10px;
+            border: 5px solid #87CEEB;
+            box-shadow: 0 6px 20px rgba(135,206,235,0.4);
+        }
+        
+        .profile-pic img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .username {
+            font-weight: 800;
+            color: #04040c;
+            font-size: 56px;
+            margin-bottom: 0px;
+            font-family: 'Montserrat', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-shadow: 2px 2px 8px rgba(135,206,235,0.3);
+        }
+        
+        .verified-badge {
+            background: linear-gradient(135deg, #87CEEB, #9370DB);
+            color: white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            margin: 0 8px;
+            vertical-align: middle;
+            box-shadow: 0 4px 15px rgba(135,206,235,0.5);
+        }
+        
+        .post-time {
+            color: #6a5acd;
+            font-size: 42px;
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        .post-menu {
+            color: #6a5acd;
+            font-size: 50px;
+            cursor: pointer;
+            padding: 20px;
+        }
+        
+        .post-content {
+            margin-top: 120px;
+            padding-top: 10px;
+        }
+        
+        .post-text {
+            color: #1a1a1a;
+            font-size: 85px;
+            line-height: 1.4;
+            margin-bottom: 0px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            text-shadow: 3px 3px 10px rgba(0,0,0,0.5), 1px 1px 5px rgba(147,112,219,0.3);
+            text-align: left;
+            word-wrap: break-word;
+            max-width: 100%;
+        }
+        
+        .main-quote {
+            font-weight: 800;
+            color: #0a0a0f;
+            background: linear-gradient(135deg, #0a0a0f, #2a2a3f, #0a0a0f);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .post-engagement {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 2px solid #b19cd9;
+            margin-top: 30px;
+            padding-top: 20px;
+            position: relative;
+        }
+        
+        .reactions {
+            display: flex;
+            align-items: center;
+        }
+        
+        .reaction-icons {
+            margin-right: 22px;
+            font-size: 58px;
+            display: flex;
+            gap: 6px;
+        }
+        
+        .reaction-count {
+            color: #04040c;
+            font-size: 45px;
+            font-weight: 600;
+        }
+        
+        .comments-shares {
+            color: #04040c;
+            font-size: 45px;
+            font-weight: 500;
+        }
+        
+        .comments-shares span {
+            margin-left: 15px;
+        }
+        
+        @keyframes dreamFloat {
+            0% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-3px) scale(1.02); }
+            100% { transform: translateY(0px) scale(1); }
+        }
+        
+        .full-story-badge {
+            animation: dreamFloat 3s ease-in-out infinite;
+        }
+        
+        /* Soft glow effect */
+        .facebook-post {
+            box-shadow: 0 0 40px rgba(135,206,235,0.2), 0 0 80px rgba(147,112,219,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="thumbnail-container">
+        <div class="content-wrapper">
+            <div class="facebook-post">
+                <div class="full-story-badge">⚠️ MUST WATCH</div>
+                <div class="post-header">
+                    <div class="profile-section">
+                        <div class="profile-pic">
+                            <img src="{{ profile_pic }}" alt="Profile">
+                        </div>
+                        <div class="user-info">
+                            <div class="username">
+                                Shift Happens 😫✨ 
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="post-content">
+                    <p class="post-text">
+                        <span class="main-quote">{{ title }}</span>
+                    </p>
+                    <div class="post-engagement">
+                        <div class="reactions">
+                            <div class="reaction-icons">
+                                <span>💤</span><span>🌙</span><span>✨</span>
+                            </div>
+                            <span class="reaction-count">{{ likes|round(-3)|int|format_k }}K</span>
+                        </div>
+                        <div class="comments-shares">
+                            <span>{{ comments|round(-2)|int|format_k }}K Comments</span>
+                            <span>{{ shares|round(-2)|int|format_k }}K Shares</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

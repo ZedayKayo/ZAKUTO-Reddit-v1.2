@@ -18,9 +18,83 @@ if src_dir not in sys.path:
     sys.path.append(src_dir)
 
 from utils.logger_config import setup_logger
+from utils.paths import VOICE_OUTPUT_DIR
 
 # Set up logger
 logger = setup_logger(__name__)
+
+def generate_voice(content: str, title: str, voice_options: List[str], voice_config: dict, story_id: str) -> str:
+    """
+    Generate voice narration for the story content using Kokoro TTS.
+    
+    Args:
+        content: The story content to narrate
+        title: The story title
+        voice_options: List of available voice options for this niche
+        voice_config: Voice configuration (speed, pitch, volume)
+        story_id: ID of the story for organizing outputs
+    
+    Returns:
+        Path to the generated voice file
+    """
+    try:
+        # Create output directory
+        output_dir = os.path.join(VOICE_OUTPUT_DIR, story_id)
+        os.makedirs(output_dir, exist_ok=True)
+        
+        # Output path for final voice file
+        output_path = os.path.join(output_dir, "narration.wav")
+        
+        # Model paths
+        model_path = os.path.join(os.path.dirname(src_dir), "models", "kokoro-v1.0.onnx")
+        voices_path = os.path.join(os.path.dirname(src_dir), "models", "voices-v1.0.bin")
+        
+        # Verify model files exist
+        if not os.path.exists(model_path) or not os.path.exists(voices_path):
+            raise FileNotFoundError("Kokoro model files not found in the models directory")
+        
+        # If already generated, return existing file
+        if os.path.exists(output_path):
+            logger.info(f"Using existing voice file: {output_path}")
+            return output_path
+            
+        # Initialize Kokoro TTS with model and voices paths
+        kokoro = Kokoro(model_path=model_path, voices_path=voices_path)
+        
+        # Select random voice from options
+        voice_id = random.choice(voice_options)
+        
+        # Split content into manageable scenes
+        scenes = split_into_scenes(f"{title}. {content}")
+        scene_audios = []
+        
+        # Generate audio for each scene
+        for i, scene_text in enumerate(scenes):
+            logger.info(f"Generating voice for scene {i+1}/{len(scenes)}")
+            
+            # Generate audio using Kokoro
+            audio = kokoro.synthesize(
+                text=scene_text,
+                voice=voice_id,
+                speed=voice_config.get('speed', 1.0),
+                pitch=voice_config.get('pitch', 1.0),
+                volume=voice_config.get('volume', 1.0)
+            )
+            
+            scene_audios.append(audio)
+            
+        # Concatenate all scene audios
+        final_audio = np.concatenate(scene_audios)
+        
+        # Save the final audio file
+        sf.write(output_path, final_audio, kokoro.sample_rate)
+        logger.info(f"Voice generation complete: {output_path}")
+        
+        return output_path
+        
+    except Exception as e:
+        logger.error(f"Error generating voice: {e}")
+        raise
 
 def clear_voice_output_dir():
     """
@@ -167,6 +241,9 @@ def extract_story_text(text: str) -> str:
         # Remove emojis
         clean_line = re.sub(r"[\U0001F600-\U0001F64F\U0001F300-\U0001F5FF\U0001F680-\U0001F6FF]", "", clean_line)
         
+        # Remove asterisks used for emphasis (e.g., *stares* becomes stares)
+        clean_line = re.sub(r'\*([^*]+)\*', r'\1', clean_line)
+        
         # Remove leading/trailing whitespace
         clean_line = clean_line.strip()
 
@@ -300,43 +377,95 @@ def get_text_from_source(
     base_filename = None
 
     if args.auto:
-        # Auto mode - read from image prompts JSON to ensure alignment
-        image_prompts_file = os.path.join(IMAGE_PROMPTS_OUTPUT_DIR, "generated_prompts_for_images.json")
+        # In auto mode, prioritize generated content over image prompts
+        content_file = os.path.join(STORY_OUTPUT_DIR, "generated_content.txt")
+        json_file = os.path.join(STORY_OUTPUT_DIR, "generated_content.json")
         
-        if os.path.exists(image_prompts_file):
+        # Try to load from JSON format first (new structure)
+        if os.path.exists(json_file):
             try:
-                with open(image_prompts_file, 'r', encoding='utf-8') as f:
-                    image_prompts_data = json.load(f)
+                with open(json_file, 'r', encoding='utf-8') as f:
+                    content_data = json.load(f)
                 
-                # Extract sentences from image prompts
-                sentences = []
-                if 'image_prompts' in image_prompts_data:
-                    for prompt_data in image_prompts_data['image_prompts']:
-                        if 'sentence' in prompt_data:
-                            sentences.append(prompt_data['sentence'])
+                # Combine intro, content, and outro
+                text_parts = []
+                if content_data.get('intro'):
+                    text_parts.append(content_data['intro'])
+                if content_data.get('content'):
+                    text_parts.append(content_data['content'])
+                if content_data.get('outro'):
+                    text_parts.append(content_data['outro'])
                 
-                if sentences:
-                    # Join sentences naturally with proper spacing for continuous reading
-                    text = ' '.join(sentences)
+                text = "\n\n".join(text_parts)
+                
+                if text.strip():
                     base_filename = "generated_voice"
-                    print(f"Using {len(sentences)} sentences from image prompts for voice generation")
+                    print("Loading content from JSON format (intro + content + outro)")
                 else:
-                    print("No sentences found in image prompts file")
-                    return None, None
-                    
+                    print("Generated content JSON is empty, trying other sources")
+                    text = None
             except Exception as e:
-                print(f"Error reading image prompts file: {e}")
-                return None, None
-        else:
-            # Fallback to content file if image prompts don't exist
+                print(f"Error reading JSON content file: {e}, trying other sources")
+                text = None
+        
+        # Try generated_content.txt if JSON didn't work
+        elif os.path.exists(content_file):
             try:
-                content = get_full_content_text(STORY_OUTPUT_DIR)
-                if not content.strip():
-                    raise ValueError("Content is empty")
-            except (FileNotFoundError, ValueError):
-                print(f"\nNo content found or content is empty")
-                print("\nEnter the content for voice generation (press Ctrl+Z on Windows or Ctrl+D on Unix then Enter when done):")
-                user_content = []
+                with open(content_file, 'r', encoding='utf-8') as f:
+                    text = f.read()
+                    if text.strip():
+                        base_filename = "generated_voice"
+                        print("Loading content from generated_content.txt")
+                    else:
+                        print("Generated content txt is empty, trying image prompts")
+                        text = None
+            except Exception as e:
+                print(f"Error reading generated content file: {e}, trying image prompts")
+                text = None
+        else:
+            text = None
+        
+        # Fall back to image prompts if no generated content
+        if not text:
+            image_prompts_file = os.path.join(IMAGE_PROMPTS_OUTPUT_DIR, "generated_prompts_for_images.json")
+            
+            if os.path.exists(image_prompts_file):
+                try:
+                    with open(image_prompts_file, 'r', encoding='utf-8') as f:
+                        image_prompts_data = json.load(f)
+                    
+                    # Extract sentences from image prompts
+                    sentences = []
+                    if 'image_prompts' in image_prompts_data:
+                        for prompt_data in image_prompts_data['image_prompts']:
+                            if 'sentence' in prompt_data:
+                                sentences.append(prompt_data['sentence'])
+                    
+                    if sentences:
+                        # Join sentences naturally with proper spacing for continuous reading
+                        text = ' '.join(sentences)
+                        base_filename = "generated_voice"
+                        print(f"Using {len(sentences)} sentences from image prompts for voice generation")
+                    else:
+                        print("No sentences found in image prompts file")
+                        return None, None
+                        
+                except Exception as e:
+                    print(f"Error reading image prompts file: {e}")
+                    return None, None
+            else:
+                # Fallback to content file if image prompts don't exist
+                try:
+                    content = get_full_content_text(STORY_OUTPUT_DIR)
+                    if not content.strip():
+                        raise ValueError("Content is empty")
+                    text = content
+                    base_filename = "generated_voice"
+                    print("Using fallback content from story directory")
+                except (FileNotFoundError, ValueError):
+                    print(f"\nNo content found or content is empty")
+                    print("\nEnter the content for voice generation (press Ctrl+Z on Windows or Ctrl+D on Unix then Enter when done):")
+                    user_content = []
                 try:
                     while True:
                         line = input()
@@ -356,16 +485,54 @@ def get_text_from_source(
                         print("No content entered.")
                         return None, None
             
-            try:
-                with open(content_file, 'r', encoding='utf-8') as f:
-                    text = f.read()
+            # Try to load from JSON format first (new structure)
+            json_file = os.path.join(STORY_OUTPUT_DIR, "generated_content.json")
+            if os.path.exists(json_file):
+                try:
+                    with open(json_file, 'r', encoding='utf-8') as f:
+                        content_data = json.load(f)
+                    
+                    # Combine intro, content, and outro
+                    text_parts = []
+                    if content_data.get('intro'):
+                        text_parts.append(content_data['intro'])
+                    if content_data.get('content'):
+                        text_parts.append(content_data['content'])
+                    if content_data.get('outro'):
+                        text_parts.append(content_data['outro'])
+                    
+                    text = "\n\n".join(text_parts)
+                    
                     if not text.strip():
-                        print("Generated content file is empty")
+                        print("Generated content JSON is empty")
                         return None, None
-                    base_filename = "generated_voice"  # Use standardized output name
-            except Exception as e:
-                print(f"Error reading generated content file: {e}")
-                return None, None
+                    base_filename = "generated_voice"
+                    print("Loading content from JSON format (intro + content + outro)")
+                except Exception as e:
+                    print(f"Error reading JSON content file: {e}, falling back to txt")
+                    # Fall back to txt file
+                    try:
+                        with open(content_file, 'r', encoding='utf-8') as f:
+                            text = f.read()
+                            if not text.strip():
+                                print("Generated content file is empty")
+                                return None, None
+                            base_filename = "generated_voice"
+                    except Exception as e:
+                        print(f"Error reading generated content file: {e}")
+                        return None, None
+            else:
+                # Use old txt format
+                try:
+                    with open(content_file, 'r', encoding='utf-8') as f:
+                        text = f.read()
+                        if not text.strip():
+                            print("Generated content file is empty")
+                            return None, None
+                        base_filename = "generated_voice"
+                except Exception as e:
+                    print(f"Error reading generated content file: {e}")
+                    return None, None
 
     elif args.niche or args.prompt:
         niche_name = args.niche

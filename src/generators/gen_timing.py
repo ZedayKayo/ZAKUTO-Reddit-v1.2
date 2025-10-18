@@ -1,6 +1,6 @@
 import os
 import json
-import wave
+import soundfile as sf
 import pysbd
 import re
 import argparse
@@ -13,7 +13,7 @@ src_dir = str(Path(__file__).resolve().parent.parent)
 if src_dir not in sys.path:
     sys.path.append(src_dir)
 
-from .timing_utils import analyze_text_for_pauses, adjust_word_timing
+from generators.timing_utils import analyze_text_for_pauses, adjust_word_timing
 
 from utils.logger_config import setup_logger
 from utils.content_loader import get_full_content_text
@@ -59,19 +59,17 @@ def is_subscribe_sentence(text):
 
 def get_audio_duration(wav_file, niche_name=None):
     """Get the duration of a WAV file in seconds, adjusted for voice speed."""
-    with wave.open(str(wav_file), 'rb') as wav:
-        frames = wav.getnframes()
-        rate = wav.getframerate()
-        base_duration = frames / float(rate)
-        
-        # Adjust duration based on voice speed if niche config is available
-        if niche_name:
-            config = load_niche_config(niche_name)
-            if config and 'media' in config and 'voice_config' in config['media']:
-                voice_speed = config['media']['voice_config'].get('speed', 1.0)
-                return base_duration / voice_speed
-        
-        return base_duration
+    info = sf.info(str(wav_file))
+    base_duration = info.duration
+    
+    # Adjust duration based on voice speed if niche config is available
+    if niche_name:
+        config = load_niche_config(niche_name)
+        if config and 'media' in config and 'voice_config' in config['media']:
+            voice_speed = config['media']['voice_config'].get('speed', 1.0)
+            return base_duration / voice_speed
+    
+    return base_duration
 
 def get_scene_files():
     """Get all scene files (text, audio, images) sorted by scene number."""
@@ -250,21 +248,19 @@ def get_word_timing(audio_path, niche_name=None, config=None):
     except ImportError:
         print("Warning: whisper-timestamped not installed. Falling back to basic timing...")
         # Fallback to basic timing if whisper-timestamped is not available
-        with wave.open(str(audio_path), 'rb') as wav:
-            frames = wav.getnframes()
-            rate = wav.getframerate()
-            base_duration = frames / float(rate)
-            
-            # Adjust duration based on voice speed if niche config is available
-            if niche_name:
-                config = load_niche_config(niche_name)
-                if config and 'media' in config and 'voice_config' in config['media']:
-                    voice_speed = config['media']['voice_config'].get('speed', 1.0)
-                    duration = base_duration / voice_speed
-                else:
-                    duration = base_duration
+        info = sf.info(str(audio_path))
+        base_duration = info.duration
+        
+        # Adjust duration based on voice speed if niche config is available
+        if niche_name:
+            config = load_niche_config(niche_name)
+            if config and 'media' in config and 'voice_config' in config['media']:
+                voice_speed = config['media']['voice_config'].get('speed', 1.0)
+                duration = base_duration / voice_speed
             else:
                 duration = base_duration
+        else:
+            duration = base_duration
         
         # Get text from the audio file name
         scene_num = int(Path(audio_path).stem.split('_')[-1]) - 1
@@ -528,6 +524,22 @@ def generate_timing_data(niche_name=None):
         json.dump(timing_data, f, indent=2)
     print("Timing data saved successfully!")
     return timing_data
+
+def generate_timing(niche_name=None):
+    """
+    Main function to generate timing data. Wrapper around generate_timing_data for compatibility.
+    """
+    try:
+        timing_data = generate_timing_data(niche_name=niche_name)
+        if timing_data:
+            logger.info(f"Successfully generated timing data. Duration: {timing_data['totalDuration']:.2f}s, Scenes: {len(timing_data['scenes'])}")
+            return True
+        else:
+            logger.error("Failed to generate timing data")
+            return False
+    except Exception as e:
+        logger.error(f"Error generating timing data: {e}")
+        return False
 
 def main():
     """Main function to generate timing data."""

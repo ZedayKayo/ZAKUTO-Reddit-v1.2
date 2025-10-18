@@ -111,7 +111,24 @@ python src/gen_video_from_content.py --help-content
 - `--skip-thumbnail` - Use existing thumbnail
 - `--skip-metadata` - Use existing metadata
 
-### 3. Interactive Loop Mode
+### 3. Generate Video from Existing Voice
+**Command:** `python src/generate_video_from_voice.py`
+
+Generate a video using only a pre-existing voice file (`generated_voice.wav`). The script will automatically transcribe the audio to generate the necessary text content for subtitles and image prompts.
+
+#### Required Setup:
+- Ensure `remotion/public/generatedVoice/generated_voice.wav` exists.
+
+#### Usage:
+```bash
+# Generate a video from the existing voice file
+python src/generate_video_from_voice.py --niche honesty_first --format splitShort
+
+# Skip image generation and use existing images
+python src/generate_video_from_voice.py --niche honesty_first --format splitShort --skip-images
+```
+
+### 4. Interactive Loop Mode
 **Command:** `python src/generate_videos_loop.py`
 
 Modern interactive interface for generating multiple videos across different niches.

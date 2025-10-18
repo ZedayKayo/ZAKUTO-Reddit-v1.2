@@ -1,0 +1,72 @@
+{
+    "name": "behind_the_smile",
+    "description": "Behind The Smile - Uncovering hidden truths and dark secrets behind seemingly perfect facades",
+    "video_formats": ["short", "splitShort"],
+    "media": {
+        "voices": [
+            "af_bella", "af_heart", "af_river", "af_sarah"
+        ],
+        "voice_config": {
+            "speed": 1.1,
+            "pitch": 0.9,
+            "volume": 1.1
+        },
+        "music_folder": "behind_the_smile_music",
+        "music_config": {
+            "volume": 0.6,
+            "fadeIn": 1.0,
+            "fadeOut": 1.5,
+            "loop": true
+        },
+        "timing_config": {
+            "sentenceGap": 0.3,
+            "endDelay": 0.5,
+            "naturalTiming": true
+        }
+    },
+    "style_config": {
+        "regularText": {
+            "fontFamily": "FredokaOne",
+            "fontSize": "6.5rem",
+            "baseColor": "#FFFFFF",
+            "highlightColor": "#FFD700",
+            "strokeWidth": "2px",
+            "baseStrokeColor": "#000000",
+            "highlightStrokeColor": "#2C2C2C",
+            "wordsToDisplay": 1
+        },
+        "highlightedWord": {
+            "backgroundColor": "rgba(255, 215, 0, 0.15)",
+            "textShadow": "3px 3px 6px rgba(0,0,0,0.9), -2px -2px 4px rgba(0,0,0,0.8), 0 0 20px rgba(255,215,0,0.7), 0 0 30px rgba(255,215,0,0.4)",
+            "animation": "glow 0.8s ease-in-out infinite alternate",
+            "scale": 1.12
+        }
+    },
+    "prompts": {
+        "content": {
+            "video": {
+                "prompts": [
+                    "behind_the_smile_video_prompt",
+                    "behind_the_smile_video_prompt_2",
+                    "behind_the_smile_video_prompt_3"
+                ]
+            },
+            "short": {
+                "prompts": [
+                    "behind_the_smile_short_prompt",
+                    "behind_the_smile_short_prompt_2"
+                ]
+            }
+        },
+        "image": {
+            "prompts": ["behind_the_smile_image_theme_prompt", "behind_the_smile_image_theme_prompt_2"]
+        },
+        "metadata": {
+            "prompts": ["ytb_metadata_prompt", "ytb_metadata_prompt_2"]
+        }
+    },
+    "youtube": {
+        "account": "googleAccount_2",
+        "channel": "behind_the_smile"
+    }
+}

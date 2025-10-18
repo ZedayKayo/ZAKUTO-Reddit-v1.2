@@ -1,0 +1,89 @@
+{
+    "name": "shift_happens",
+    "description": "Stories of strange and mysterious workplace shifts",
+    "video_formats": ["video", "short"],
+    "media": {
+        "voices": [
+            "am_michael", "am_adam"
+        ],
+        "voice_config": {
+            "speed": 1.0,
+            "pitch": 0.95,
+            "volume": 1.1
+        },
+        "music_folder": "shift_happens_music",
+        "music_config": {
+            "volume": 0.75,
+            "fadeIn": 2.0,
+            "fadeOut": 2.0,
+            "loop": true
+        },
+        "timing_config": {
+            "sentenceGap": 0.4,
+            "endDelay": 0.6,
+            "naturalTiming": true
+        }
+    },
+    "style_config": {
+        "regularText": {
+            "fontFamily": "Montserrat",
+            "fontWeight": "900",
+            "fontSize": "7.5rem",
+            "baseColor": "#FFFFFF",
+            "highlightColor": "#D39F03FF",
+            "strokeWidth": "6px",  
+            "baseStrokeColor": "#000000",
+            "highlightStrokeColor": "#FF0000FF",
+            "wordsToDisplay": 1,
+            "textTransform": "uppercase",
+            "letterSpacing": "-0.02em",
+            "textShadow": "5px 5px 0px #000000, 0 0 30px rgba(0,0,0,0.9)"
+        },
+        "highlightedWord": {
+            "color": "#000000",
+            "backgroundColor": "transparent",
+            "padding": "0",
+            "borderRadius": "0",
+            "border": "none",
+            "strokeWidth": "12px",
+            "strokeColor": "#FFC107",
+            "textShadow": "5px 5px 0px #FFC107, 8px 8px 0px #000000, 0 0 40px rgba(255, 193, 7, 0.8)",
+            "animation": "pop 0.4s ease-in-out infinite alternate",
+            "scale": 1.15,
+            "fontWeight": "900",
+            "WebkitTextStroke": "12px #FFC107"
+        }
+    },
+    "reddit_config": {
+        "subreddits": [
+            "TalesFromRetail",
+            "TalesFromYourServer",
+            "nightshift",
+            "TalesFromTheFrontDesk",
+            "KitchenConfidential",
+            "TalesFromWork",
+            "WorkReform"
+        ],
+        "sort_by": "top",
+        "time_range": "day",
+        "min_upvotes": null,
+        "min_comments": null,
+        "post_flair": null,
+        "min_word_count": 200,
+        "exclude_keywords": ["meta", "rant", "question", "advice", "megathread", "weekly", "monthly"],
+        "min_post_age": "1d",
+        "min_upvote_ratio": null
+    },
+    "prompts": {
+        "image": {
+            "prompts": ["shift_happens_image_theme_prompt"]
+        },
+        "metadata": {
+            "prompts": ["ytb_metadata_prompt"]
+        }
+    },
+    "youtube": {
+        "account": "googleAccount_reddits",
+        "channel": "shift_happens"
+    }
+}

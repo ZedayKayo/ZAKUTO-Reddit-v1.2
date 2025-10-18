@@ -44,20 +44,25 @@
     },
     "prompts": {
         "content": {
-            "default": "0",
-            "alternates": []
+            "video": {
+                "prompts": [
+                    "honesty_first_video_prompt",
+                    "honesty_first_video_prompt_2",
+                    "honesty_first_video_prompt_3"
+                ]
+            },
+            "short": {
+                "prompts": [
+                    "honesty_first_short_prompt",
+                    "honesty_first_short_prompt_2"
+                ]
+            }
         },
         "image": {
-            "default": "honesty_first_image_theme_prompt",
-            "alternates": []
-        },
-        "thumbnail": {
-            "default": "honesty_first_thumb_prompt",
-            "alternates": []
+            "prompts": ["honesty_first_image_theme_prompt", "honesty_first_image_theme_prompt_2"]
         },
         "metadata": {
-            "default": "ytb_metadata_prompt",
-            "alternates": []
+            "prompts": ["ytb_metadata_prompt", "ytb_metadata_prompt_2"]
         }
     },
     "youtube": {

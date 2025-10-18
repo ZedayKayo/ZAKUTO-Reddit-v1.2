@@ -6,10 +6,11 @@ interface ThumbnailOverlayProps {
   duration: number; // Duration in frames
   fps: number;
   isSplitLayout?: boolean; // New prop to identify split layout
+  nicheName?: string; // Optional niche name to select appropriate thumbnail
 }
 
 export const ThumbnailOverlay: React.FC<ThumbnailOverlayProps> = ({
-  thumbnailPath,
+  thumbnailPath = "generatedThumbnail/generated_thumbnail.png",
   duration,
   fps,
   isSplitLayout = false
@@ -70,7 +71,7 @@ export const ThumbnailOverlay: React.FC<ThumbnailOverlayProps> = ({
       }}
     >
       <Img
-        src={staticFile("generatedThumbnail/generated_thumbnail.png")}
+        src={staticFile(thumbnailPath)}
         style={{
           width: '100%', // Fill the entire container (which is 90% of video width)
           height: 'auto',

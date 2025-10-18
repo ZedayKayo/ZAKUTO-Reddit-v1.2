@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import random
 import argparse
 import tempfile
 import base64
@@ -23,6 +24,7 @@ from utils.paths import (
 )
 from utils.niche_loader import NicheLoader
 from utils.prompt_loader import PromptLoader
+from utils.thumbnail_loader import get_random_thumbnail_template
 
 # Set up logger
 logger = setup_logger(__name__)
@@ -40,18 +42,69 @@ def get_content_data() -> Dict[str, Any]:
         content_data = load_generated_content(STORY_OUTPUT_DIR)
         
         # Use intro from JSON format for thumbnail title
+        title = ""
         if content_data['intro'] and content_data['intro'].strip():
-            # Use the intro as the main title - it's designed to be a compelling hook
-            title = content_data['intro'].strip()
+            intro = content_data['intro'].strip()
+            
+            # Check intro length and adjust if needed
+            if len(intro) < 20:
+                logger.warning(f"Intro too short ({len(intro)} chars), extending from content")
+                # Try to extend with content
+                content_words = content_data['content'].split()
+                current_words = intro.split()
+                while len(' '.join(current_words)) < 20 and content_words:
+                    current_words.append(content_words.pop(0))
+                title = ' '.join(current_words)
+            elif len(intro) > 68:
+                logger.warning(f"Intro too long ({len(intro)} chars), truncating")
+                # Try to truncate at a word boundary
+                words = intro.split()
+                current = []
+                for word in words:
+                    if len(' '.join(current + [word])) <= 68:
+                        current.append(word)
+                    else:
+                        break
+                title = ' '.join(current)
+                if not title.endswith(('?', '!', '.')):
+                    title += '...'
+            else:
+                title = intro
+                
             content = content_data['content']
         else:
             # Fallback: Extract first sentence as title from content
             content = content_data['content']
             sentences = content.split('.')
             if sentences:
-                title = sentences[0].strip()
+                first_sentence = sentences[0].strip()
+                # Apply the same length restrictions to the first sentence
+                if len(first_sentence) < 20:
+                    # If first sentence is too short, try to add more content
+                    words = ' '.join(sentences[:2]).split()
+                    current = []
+                    for word in words:
+                        if len(' '.join(current + [word])) <= 68:
+                            current.append(word)
+                        else:
+                            break
+                    title = ' '.join(current)
+                elif len(first_sentence) > 68:
+                    words = first_sentence.split()
+                    current = []
+                    for word in words:
+                        if len(' '.join(current + [word])) <= 68:
+                            current.append(word)
+                        else:
+                            break
+                    title = ' '.join(current) + '...'
+                else:
+                    title = first_sentence
             else:
                 title = "Amazing Story"
+        
+        logger.info(f"Final title length: {len(title)} chars")
+        logger.debug(f"Title: {title}")
         
         # No subtitle needed - just show the intro text
         subtitle = ""
@@ -131,16 +184,16 @@ def create_html_template(niche_name: str) -> str:
     content_data = get_content_data()
     profile_pic = get_profile_picture(niche_name)
     
-    # Path to niche-specific template
-    template_path = os.path.join(PROJECT_ROOT, 'config', 'thumbnails', f'{niche_name}.html')
+    # Get random thumbnail template for this niche
+    template_path = get_random_thumbnail_template(niche_name)
     
-    # Check if niche-specific template exists
-    if not os.path.exists(template_path):
-        logger.warning(f"No template found for niche {niche_name} at {template_path}, using default")
-        # Fallback to true_crime template as default
-        template_path = os.path.join(PROJECT_ROOT, 'config', 'thumbnails', 'true_crime.html')
-        if not os.path.exists(template_path):
-            logger.error("No default template found either!")
+    # If no template found, try fallback to default
+    if not template_path:
+        logger.warning(f"No templates found for niche {niche_name}, using default")
+        # Try to get a random template from true_crime niche as fallback
+        template_path = get_random_thumbnail_template('true_crime')
+        if not template_path:
+            logger.error("No default templates found either!")
             return create_fallback_template(content_data, profile_pic)
     
     try:
@@ -148,13 +201,30 @@ def create_html_template(niche_name: str) -> str:
         with open(template_path, 'r', encoding='utf-8') as f:
             template_content = f.read()
         
+        def format_k(value):
+            """Format number in K format (e.g., 15.2K)"""
+            k = value / 1000.0
+            return f"{k:.1f}".rstrip('0').rstrip('.')
+        
+        # Create Jinja environment with filters
+        env = Environment()
+        env.filters['format_k'] = format_k
+        
         # Use Jinja2 for template rendering
-        template = Template(template_content)
+        template = env.from_string(template_content)
+        
+        # Generate random numbers that look realistic
+        likes = random.randint(15_000, 150_000)
+        shares = random.randint(max(1000, likes//30), max(5000, likes//10))
+        comments = random.randint(max(500, shares//2), max(2000, shares*2))
         
         # Render template with content data
         html_content = template.render(
             title=content_data['title'],
-            profile_pic=profile_pic
+            profile_pic=profile_pic,
+            likes=likes,
+            shares=shares,
+            comments=comments
         )
         
         logger.info(f"Successfully loaded template for niche: {niche_name}")
@@ -276,7 +346,24 @@ def generate_thumbnail(niche_name: str, auto: bool = False) -> str:
     # Convert to image
     output_path = os.path.join(THUMBNAIL_OUTPUT_DIR, "generated_thumbnail.png")
     
-    if html_to_image(html_content, output_path):
+    success = html_to_image(html_content, output_path)
+    
+    # Update timing.json with the selected thumbnail path
+    timing_path = os.path.join(OUTPUT_DIR, "metadata", "timing.json")
+    if os.path.exists(timing_path):
+        try:
+            with open(timing_path, 'r') as f:
+                timing_data = json.load(f)
+            
+            # Set the relative path to the thumbnail
+            timing_data['thumbnailPath'] = "generatedThumbnail/generated_thumbnail.png"
+            
+            with open(timing_path, 'w') as f:
+                json.dump(timing_data, f, indent=2)
+        except Exception as e:
+            logger.error(f"Error updating timing.json: {e}")
+    
+    if success:
         logger.info("Thumbnail generation completed successfully")
         return output_path
     else:
@@ -287,7 +374,15 @@ def main():
     parser = argparse.ArgumentParser(description='Generate YouTube thumbnail')
     parser.add_argument('--niche', type=str, help='Name of the niche to use for thumbnail style')
     parser.add_argument('--auto', type=str, help='Run in auto mode with specified niche')
+    parser.add_argument('--debug', action='store_true', help='Enable debug logging')
     args = parser.parse_args()
+
+    # Set debug logging if requested
+    if args.debug:
+        import logging
+        logger.setLevel(logging.DEBUG)
+        # Also set the root logger to debug
+        logging.getLogger().setLevel(logging.DEBUG)
 
     # Determine niche name
     niche_name = args.auto or args.niche
@@ -303,9 +398,24 @@ def main():
         else:
             niche_name = input("Enter niche name: ").strip() or "true_crime"
     
+    # Check if any HTML templates exist for the niche
+    template_path = get_random_thumbnail_template(niche_name)
+    if not template_path:
+        niche_dir = os.path.join(PROJECT_ROOT, 'config', 'thumbnails', niche_name)
+        print(f"❌ No thumbnail templates found in directory: {niche_dir}")
+        print("\nAvailable template directories:")
+        template_dir = os.path.join(PROJECT_ROOT, 'config', 'thumbnails')
+        subdirs = [d for d in os.listdir(template_dir) if os.path.isdir(os.path.join(template_dir, d))]
+        for subdir in subdirs:
+            print(f"  - {subdir}/")
+            templates = [f for f in os.listdir(os.path.join(template_dir, subdir)) if f.endswith('.html')]
+            for template in templates:
+                print(f"      {template}")
+        return
+    
     try:
         output_path = generate_thumbnail(niche_name, bool(args.auto))
-        print(f"Thumbnail generated: {output_path}")
+        print(f"✅ Thumbnail generated: {output_path}")
     except Exception as e:
         logger.error(f"Error generating thumbnail: {e}")
         raise

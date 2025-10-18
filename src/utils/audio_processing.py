@@ -119,10 +119,11 @@ def get_audio_duration(file_path: str) -> Optional[float]:
         Duration in seconds, or None if unable to determine
     """
     try:
-        # Placeholder implementation
-        # In a real implementation, this would use audio processing libraries
-        logger.info(f"Getting duration for audio file: {file_path}")
-        return 0.0  # Placeholder return value
+        import soundfile as sf
+        info = sf.info(str(file_path))
+        duration = info.duration
+        logger.info(f"Audio duration for {file_path}: {duration}s")
+        return duration
         
     except Exception as e:
         logger.error(f"Error getting audio duration: {e}")

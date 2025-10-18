@@ -14,19 +14,24 @@ class PromptLoader:
         self.project_root = Path(__file__).resolve().parent.parent.parent
         self.prompts_dir = self.project_root / "config" / "prompts"
         
-    def get_prompt(self, category: str, prompt_name: str) -> Optional[str]:
+    def get_prompt(self, category: str, prompt_name: str, niche_name: str = None, content_type: str = None) -> Optional[str]:
         """
         Load a specific prompt file.
         
         Args:
             category: The prompt category (e.g., 'content', 'image', 'thumbnail', 'metadata')
             prompt_name: The name of the prompt file (without extension)
+            niche_name: The name of the niche (optional)
+            content_type: The type of content (e.g., 'short', 'video', optional)
             
         Returns:
             The prompt content as a string, or None if not found
         """
         try:
-            prompt_path = self.prompts_dir / category / f"{prompt_name}.txt"
+            if niche_name and content_type:
+                prompt_path = self.prompts_dir / category / niche_name / content_type / f"{prompt_name}.txt"
+            else:
+                prompt_path = self.prompts_dir / category / f"{prompt_name}.txt"
             
             if not prompt_path.exists():
                 logger.warning(f"Prompt file not found: {prompt_path}")
@@ -34,11 +39,11 @@ class PromptLoader:
                 
             with open(prompt_path, 'r', encoding='utf-8') as f:
                 content = f.read().strip()
-                logger.info(f"Loaded prompt: {category}/{prompt_name}")
+                logger.info(f"Loaded prompt from: {prompt_path}")
                 return content
                 
         except Exception as e:
-            logger.error(f"Error loading prompt {category}/{prompt_name}: {e}")
+            logger.error(f"Error loading prompt {prompt_name}: {e}")
             return None
     
     def list_prompts(self, category: str) -> List[str]:

@@ -27,8 +27,16 @@ niche_loader = NicheLoader()
 
 def get_audio_duration(file_path: str) -> float:
     """Get the duration of an audio file in seconds."""
-    audio = AudioSegment.from_file(file_path)
-    return len(audio) / 1000.0  # Convert milliseconds to seconds
+    try:
+        audio = AudioSegment.from_file(file_path)
+        duration = len(audio) / 1000.0  # Convert milliseconds to seconds
+        if duration is None or duration <= 0:
+            logger.error(f"Invalid duration for file {file_path}: {duration}")
+            return 0.0
+        return duration
+    except Exception as e:
+        logger.error(f"Error getting duration for {file_path}: {str(e)}")
+        return 0.0
 
 def load_total_video_duration() -> float:
     """Read total video duration from timing.json to match background assets."""
@@ -38,7 +46,17 @@ def load_total_video_duration() -> float:
     import json
     with open(timing_path, 'r', encoding='utf-8') as f:
         d = json.load(f)
-    return float(d.get('totalDuration', 0))
+    
+    duration = d.get('totalDuration', 0)
+    if duration is None:
+        logger.error("totalDuration is None in timing.json")
+        return 0.0
+    
+    try:
+        return float(duration)
+    except (ValueError, TypeError) as e:
+        logger.error(f"Cannot convert totalDuration to float: {duration}, error: {e}")
+        return 0.0
 
 def get_music_files(niche_name: str) -> List[Path]:
     """Get list of music files from the niche's music directory."""
@@ -112,8 +130,6 @@ def process_music(input_files: List[Path], target_duration: float, niche_config:
     # Get music configuration
     music_config = niche_config.get('media', {}).get('music_config', {})
     volume_db = -20 * (1 - music_config.get('volume', 0.3))  # Convert 0-1 range to dB
-    fade_in = int(music_config.get('fadeIn', 2.0) * 1000)  # Convert to milliseconds
-    fade_out = int(music_config.get('fadeOut', 2.0) * 1000)
     
     # Randomly shuffle the input files
     random.shuffle(input_files)
@@ -122,6 +138,10 @@ def process_music(input_files: List[Path], target_duration: float, niche_config:
     combined_audio = AudioSegment.from_file(str(input_files[0]))
     combined_audio = combined_audio + volume_db  # Apply volume adjustment
     current_duration = len(combined_audio) / 1000.0  # Convert to seconds
+    
+    if current_duration is None or current_duration <= 0:
+        raise ValueError(f"Invalid duration from first audio file: {current_duration}")
+    
     file_index = 1
     
     # If we need more duration and have more files, keep adding them
@@ -142,9 +162,17 @@ def process_music(input_files: List[Path], target_duration: float, niche_config:
     
     # Add fade in/out based on niche config
     music_config = niche_config.get('media', {}).get('music_config', {})
-    fade_in = int(music_config.get('fadeIn', 2.0) * 1000)
-    fade_out = int(music_config.get('fadeOut', 2.0) * 1000)
-    final_audio = final_audio.fade_in(fade_in).fade_out(fade_out)
+    fade_in_seconds = music_config.get('fadeIn', 2.0)
+    fade_out_seconds = music_config.get('fadeOut', 2.0)
+    
+    # Only apply fades if they are greater than 0
+    if fade_in_seconds > 0:
+        fade_in_ms = int(fade_in_seconds * 1000)
+        final_audio = final_audio.fade_in(fade_in_ms)
+    
+    if fade_out_seconds > 0:
+        fade_out_ms = int(fade_out_seconds * 1000)
+        final_audio = final_audio.fade_out(fade_out_ms)
     
     return final_audio
 

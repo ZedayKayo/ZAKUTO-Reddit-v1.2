@@ -155,8 +155,12 @@ class GeminiService:
             raise Exception("Failed to generate image prompts")
         
         try:
+            # Clean the response first
+            cleaned_response = self._clean_json_response(response)
+            logger.info("Cleaned JSON response")
+            
             # Parse the response as JSON
-            result = json.loads(response)
+            result = json.loads(cleaned_response)
             
             # Validate and extract the prompts array
             if not isinstance(result, dict) or "image_prompts" not in result:
@@ -178,6 +182,18 @@ class GeminiService:
             
         except (json.JSONDecodeError, ValueError) as e:
             logger.error(f"Failed to parse image prompts response: {str(e)}")
+            logger.error(f"Raw response: {response[:500]}...")
+            
+            # Try to retry with a different approach or return fallback
+            try:
+                # Attempt to extract individual prompts from malformed JSON
+                fallback_prompts = self._extract_prompts_from_text(response, sentences)
+                if fallback_prompts:
+                    logger.info(f"Used fallback extraction, got {len(fallback_prompts)} prompts")
+                    return {"image_prompts": fallback_prompts}
+            except Exception:
+                pass
+                
             raise Exception(f"Invalid response format from Gemini: {str(e)}")
             
     def generate_image_prompt(self, sentence: str, theme_prompt: str) -> Dict[str, str]:
@@ -194,40 +210,6 @@ class GeminiService:
             raise Exception("Failed to generate content")
             
         return response
-
-    def generate_structured_content(self, prompt_template: str, niche_context: str) -> dict:
-        """Generate structured story content with intro and content fields."""
-        full_prompt = f"{prompt_template}\n\nContext:\n{niche_context}"
-        
-        response = self._try_generate_content(full_prompt, self.content_model)
-        if not response:
-            raise Exception("Failed to generate content")
-            
-        try:
-            # Parse the JSON response
-            content_data = json.loads(response)
-            
-            # Validate the structure
-            if not isinstance(content_data, dict):
-                raise ValueError("Response is not a JSON object")
-            
-            if "intro" not in content_data or "content" not in content_data:
-                raise ValueError("Response missing required 'intro' or 'content' fields")
-            
-            # Ensure both fields are strings
-            if not isinstance(content_data["intro"], str) or not isinstance(content_data["content"], str):
-                raise ValueError("'intro' and 'content' fields must be strings")
-            
-            logger.info(f"Successfully parsed structured content with intro ({len(content_data['intro'])} chars) and content ({len(content_data['content'])} chars)")
-            return content_data
-            
-        except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse content response as JSON: {str(e)}")
-            logger.error(f"Raw response: {response[:500]}...")
-            raise Exception(f"Invalid JSON response from Gemini: {str(e)}")
-        except ValueError as e:
-            logger.error(f"Invalid content structure: {str(e)}")
-            raise Exception(f"Invalid content structure: {str(e)}")
 
     def generate_youtube_metadata(self, content: str, metadata_prompt: str) -> Dict[str, str]:
         """Generate YouTube metadata (title, description, tags)."""
@@ -358,6 +340,68 @@ class GeminiService:
                 wait_time = delay * (2 ** attempt)
                 logger.warning(f"Attempt {attempt + 1} failed: {str(e)}. Retrying in {wait_time}s...")
                 time.sleep(wait_time)
+
+    def _clean_json_response(self, response: str) -> str:
+        """Clean JSON response by removing markdown code blocks and extra text."""
+        # Remove markdown code blocks
+        if "```json" in response:
+            start = response.find("```json") + 7
+            end = response.find("```", start)
+            if end != -1:
+                response = response[start:end].strip()
+        elif "```" in response:
+            start = response.find("```") + 3
+            end = response.find("```", start)
+            if end != -1:
+                response = response[start:end].strip()
+        
+        # Remove any leading/trailing whitespace
+        response = response.strip()
+        
+        return response
+    
+    def _extract_prompts_from_text(self, response: str, sentences: List[str]) -> List[Dict[str, str]]:
+        """Fallback method to extract prompts from malformed JSON response."""
+        prompts = []
+        
+        try:
+            # Try to find individual prompt patterns in the text
+            import re
+            
+            # Look for patterns like "sentence": "...", "prompt": "..."
+            pattern = r'"sentence":\s*"([^"]+)",\s*"prompt":\s*"([^"]+)"'
+            matches = re.findall(pattern, response, re.DOTALL)
+            
+            for sentence, prompt in matches:
+                prompts.append({
+                    "sentence": sentence.strip(),
+                    "prompt": prompt.strip()
+                })
+            
+            # If we didn't get enough prompts, create generic ones
+            while len(prompts) < len(sentences):
+                remaining_idx = len(prompts)
+                if remaining_idx < len(sentences):
+                    sentence = sentences[remaining_idx]
+                    generic_prompt = f"A cinematic scene depicting: {sentence[:100]}..."
+                    prompts.append({
+                        "sentence": sentence,
+                        "prompt": generic_prompt
+                    })
+                else:
+                    break
+                    
+            return prompts[:len(sentences)]  # Don't return more than requested
+            
+        except Exception:
+            # Ultimate fallback - create basic prompts for all sentences
+            return [
+                {
+                    "sentence": sentence,
+                    "prompt": f"A cinematic scene showing: {sentence[:100]}..."
+                }
+                for sentence in sentences
+            ]
 
 # Global instance
 gemini = GeminiService()

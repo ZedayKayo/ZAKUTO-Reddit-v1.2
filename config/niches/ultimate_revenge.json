@@ -1,0 +1,71 @@
+{
+    "name": "ultimate_revenge",
+    "description": "Stories of calculated and satisfying revenge",
+    "video_formats": ["video", "short"],
+    "media": {
+        "voices": [
+            "bm_george", "bm_daniel",
+            "am_michael", "am_adam",
+            "am_liam"
+        ],
+        "voice_config": {
+            "speed": 1.1,
+            "pitch": 1.0,
+            "volume": 1.2
+        },
+        "music_folder": "ultimate_revenge_music",
+        "music_config": {
+            "volume": 0.8,
+            "fadeIn": 1.5,
+            "fadeOut": 1.5,
+            "loop": true
+        },
+        "timing_config": {
+            "sentenceGap": 0.3,
+            "endDelay": 0.5,
+            "naturalTiming": true
+        }
+    },
+    "style_config": {
+        "regularText": {
+            "fontFamily": "Oswald",
+            "fontSize": "6rem",
+            "baseColor": "#FFFFFF",
+            "highlightColor": "#FF4444",
+            "strokeWidth": "4px",
+            "baseStrokeColor": "#1A1A1A",
+            "highlightStrokeColor": "#330000",
+            "wordsToDisplay": 2
+        },
+        "highlightedWord": {
+            "backgroundColor": "rgba(51, 0, 0, 0.7)",
+            "textShadow": "3px 3px 6px rgba(51,0,0,0.9), -2px -2px 4px rgba(51,0,0,0.8), 0 0 25px rgba(255,68,68,0.8), 0 0 40px rgba(255,68,68,0.5)",
+            "animation": "vengeanceGlow 0.8s ease-in-out infinite",
+            "scale": 1.15
+        }
+    },
+    "reddit_config": {
+        "subreddits": ["ProRevenge", "NuclearRevenge", "pettyrevenge"],
+        "sort_by": "top",
+        "time_range": "week",
+        "min_upvotes": 1000,
+        "min_comments": 50,
+        "post_flair": null,
+        "min_word_count": 500,
+        "exclude_keywords": ["fake", "fictional", "update", "[META]"],
+        "min_post_age": "1d",
+        "min_upvote_ratio": 0.85
+    },
+    "prompts": {
+        "image": {
+            "prompts": ["ultimate_revenge_image_theme_prompt", "ultimate_revenge_image_theme_prompt_2"]
+        },
+        "metadata": {
+            "prompts": ["ytb_metadata_prompt"]
+        }
+    },
+    "youtube": {
+        "account": "googleAccount_reddits",
+        "channel": "ultimate_revenge"
+    }
+}

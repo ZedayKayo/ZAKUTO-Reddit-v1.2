@@ -1,10 +1,5 @@
-import json
 import os
-import wave
-import vosk
-from zipfile import ZipFile
-import requests
-import shutil
+import json
 import sys
 from pathlib import Path
 
@@ -13,106 +8,76 @@ src_dir = str(Path(__file__).resolve().parent.parent)
 if src_dir not in sys.path:
     sys.path.append(src_dir)
 
+from utils.paths import VOICE_OUTPUT_DIR, STORY_OUTPUT_DIR
 from utils.logger_config import setup_logger
 
-# Set up logger
 logger = setup_logger(__name__)
 
-def get_word_timestamps(audio_path: str):
+def transcribe_voice_to_content(voice_file_path, content_file_path):
     """
-    Transcribes an audio file and returns word-level timestamps using Vosk.
-    
-    Args:
-        audio_path (str): Path to the WAV audio file
-        
-    Returns:
-        list: List of dictionaries containing word timing information
+    Transcribes an audio file and saves the content in the generated_content.json format.
     """
     try:
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        project_root = os.path.abspath(os.path.join(current_dir, "..", ".."))  # Go up two levels to project root
-        model_path = os.path.join(project_root, "models", "vosk-model-small-en-us-0.15")
+        import whisper_timestamped as whisper
+        logger.info(f"Loading audio from: {voice_file_path}")
+        audio = whisper.load_audio(voice_file_path)
         
-        # If model exists, use it directly
-        if os.path.exists(model_path):
-            logger.info(f"Using existing Vosk model at {model_path}")
-            return use_vosk_model(model_path, audio_path)
+        logger.info("Transcribing audio... (This may take a moment)")
+        result = whisper.transcribe(model="base", audio=audio, language="en")
+        
+        full_text = result.get("text", "").strip()
+        
+        if not full_text:
+            logger.error("Transcription failed or produced no text.")
+            return
+
+        # Simple logic to split into intro/content/outro
+        sentences = full_text.split('.')
+        sentences = [s.strip() for s in sentences if s.strip()]
+
+        if len(sentences) < 3:
+            intro = sentences[0] if len(sentences) > 0 else ""
+            content = sentences[1] if len(sentences) > 1 else ""
+            outro = ""
+        else:
+            intro = sentences[0]
+            outro = sentences[-1]
+            content = ". ".join(sentences[1:-1])
+
+        content_data = {
+            "intro": intro + ".",
+            "content": content + ".",
+            "outro": outro + "."
+        }
+        
+        os.makedirs(os.path.dirname(content_file_path), exist_ok=True)
+        with open(content_file_path, 'w', encoding='utf-8') as f:
+            json.dump(content_data, f, indent=2)
             
-        # Fallback to download if not found
-        logger.error(f"Model not found at {model_path}. Please ensure the Vosk model is installed in the models directory.")
-        raise FileNotFoundError(f"Vosk model not found at {model_path}")
-        
+        logger.info(f"Transcription successful. Content saved to {content_file_path}")
+
+    except ImportError:
+        logger.error("whisper-timestamped is not installed. Please install it with 'pip install whisper-timestamped'")
+        raise
     except Exception as e:
-        logger.error(f"Error initializing Vosk: {str(e)}")
+        logger.error(f"An error occurred during transcription: {e}")
         raise
 
-def use_vosk_model(model_path: str, audio_path: str):
-    """Use Vosk model to get word-level timing from audio file."""
-    try:
-        # Load the model
-        logger.info(f"Loading Vosk model from {model_path}")
-        model = vosk.Model(model_path)
-        
-        # Read and prepare audio file
-        wf = wave.open(audio_path, "rb")
-        if wf.getnchannels() != 1 or wf.getsampwidth() != 2 or wf.getcomptype() != "NONE":
-            logger.error("Audio file must be WAV format mono PCM")
-            raise ValueError("Unsupported audio format")
-        
-        # Create recognizer
-        rec = vosk.KaldiRecognizer(model, wf.getframerate())
-        rec.SetWords(True)  # Enable word timing
-        
-        # Process audio file
-        logger.info(f"Processing audio file: {audio_path}")
-        words_data = []
-        while True:
-            data = wf.readframes(4000)  # Read in chunks
-            if len(data) == 0:
-                break
-            if rec.AcceptWaveform(data):
-                result = json.loads(rec.Result())
-                if 'result' in result:
-                    words_data.extend(result['result'])
-        
-        # Get final words
-        final_result = json.loads(rec.FinalResult())
-        if 'result' in final_result:
-            words_data.extend(final_result['result'])
-        
-        # Close the audio file
-        wf.close()
-            
-        # Convert Vosk format to our format
-        processed_words = [
-            {
-                'word': word['word'],
-                'start': word['start'],
-                'end': word['end'],
-                'conf': word.get('conf', 1.0)
-            }
-            for word in words_data
-        ]
-        
-        logger.info(f"Successfully processed {len(processed_words)} words")
-        return processed_words
-        
-    except Exception as e:
-        logger.error(f"Error processing audio with Vosk: {str(e)}")
-        raise
+def main():
+    """
+    Main function to run the transcription process.
+    """
+    voice_file = Path(VOICE_OUTPUT_DIR) / "generated_voice.wav"
+    content_file = Path(STORY_OUTPUT_DIR) / "generated_content.json"
+
+    if not voice_file.exists():
+        logger.error(f"Voice file not found at {voice_file}")
+        print(f"Error: Voice file not found at {voice_file}")
+        return
+
+    print("Starting transcription from voice to content...")
+    transcribe_voice_to_content(str(voice_file), str(content_file))
+    print("Transcription complete.")
 
 if __name__ == "__main__":
-    # Example usage
-    sample_audio_file = "output/generatedVoice/voice_0.wav"
-    if os.path.exists(sample_audio_file):
-        word_timestamps = get_word_timestamps(sample_audio_file)
-        if word_timestamps:
-            print("\nWord timestamps:")
-            for word_info in word_timestamps:
-                print(f"  Word: {word_info['word']}")
-                print(f"    Start: {word_info['start']:.3f}s")
-                print(f"    End: {word_info['end']:.3f}s")
-                print(f"    Confidence: {word_info.get('conf', 1.0):.2f}")
-    else:
-        print(f"Sample audio file not found: {sample_audio_file}")
-        print("Please generate voice files first")
+    main()
