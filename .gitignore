@@ -1,32 +1,12 @@
-# Python
+# Python cache and compiled files only
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
 
 # Virtual Environment
 .venv/
 venv/
 ENV/
-env/
-.env
 
 # IDE
 .vscode/
@@ -41,12 +21,27 @@ Thumbs.db
 # Logs
 *.log
 
-# Sensitive data
-config/g_accounts/**/
-!config/g_accounts/.gitkeep
+# Explicitly keep all assets and configs
+!config/
+!remotion/public/
+!*.json
+!*.yaml
+!*.yml
+!*.mp3
+!*.mp4
+!*.wav
+!*.png
+!*.jpg
+!*.jpeg
+!*.avif
+!*.gif
+!*.mp4
+!*.onnx
+
+# Keep sensitive files out
 *.json.secret
 *.secret.json
-account_info.json
+.env
 
 # Node modules (for Remotion)
 node_modules/

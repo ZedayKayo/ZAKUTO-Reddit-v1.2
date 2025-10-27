@@ -169,12 +169,19 @@ def get_word_timing(audio_path, niche_name=None, config=None):
         result = whisper.transcribe(model="base", audio=audio, language="en")
         
         words_data = []
+        current_time = 0.0  # Track current time to ensure continuous timing
+        
         for segment in result['segments']:
             for word in segment['words']:
                 # Clean the word text
                 clean_word = word['text'].strip()
                 if not clean_word:
                     continue
+                
+                # Ensure timing is continuous and monotonically increasing
+                start_time = max(current_time, word['start'])
+                end_time = max(start_time + 0.1, word['end'])  # Ensure minimum duration
+                current_time = end_time
 
                 # Normalize unicode quotes and strip surrounding quotes
                 clean_word = clean_word.replace('\u2019', "'").replace('\u201c', '"').replace('\u201d', '"')
@@ -397,18 +404,22 @@ def generate_timing_data(niche_name=None):
     transcribed_idx = 0
     
     for original_idx, original_word in enumerate(all_sentence_words):
-        if transcribed_idx < len(transcribed_words):
-            # Try to find a match within a reasonable window
-            best_match = transcribed_idx
-            for look_ahead in range(min(3, len(transcribed_words) - transcribed_idx)):
-                if transcribed_words[transcribed_idx + look_ahead] == original_word:
-                    best_match = transcribed_idx + look_ahead
-                    break
-            word_mapping.append(best_match)
-            transcribed_idx = best_match + 1
-        else:
+        if transcribed_idx >= len(transcribed_words):
             # If we run out of transcribed words, map to the last one
-            word_mapping.append(min(transcribed_idx, len(words_data) - 1))
+            word_mapping.append(len(words_data) - 1)
+            continue
+            
+        # Try to find a match within a reasonable window
+        best_match = transcribed_idx
+        max_look_ahead = min(3, len(transcribed_words) - transcribed_idx)
+        
+        for look_ahead in range(max_look_ahead):
+            if transcribed_words[transcribed_idx + look_ahead] == original_word:
+                best_match = transcribed_idx + look_ahead
+                break
+                
+        word_mapping.append(best_match)
+        transcribed_idx = best_match + 1
     
     # Now create sentence_words based on the mapping
     for start_word, end_word in sentence_boundaries:
@@ -531,14 +542,37 @@ def generate_timing(niche_name=None):
     """
     try:
         timing_data = generate_timing_data(niche_name=niche_name)
-        if timing_data:
-            logger.info(f"Successfully generated timing data. Duration: {timing_data['totalDuration']:.2f}s, Scenes: {len(timing_data['scenes'])}")
-            return True
-        else:
+        if not timing_data:
             logger.error("Failed to generate timing data")
             return False
+        
+        # Validate the generated timing data
+        if not timing_data.get('scenes'):
+            logger.error("No scenes found in timing data")
+            return False
+            
+        # Check if we have proper word timing for each scene
+        for i, scene in enumerate(timing_data['scenes']):
+            if not scene.get('words'):
+                logger.warning(f"Scene {i + 1} has no word timing data, adding default timing")
+                # Add default timing based on word count if missing
+                words = scene['text'].split()
+                duration = scene['duration']
+                word_duration = duration / len(words) if words else duration
+                
+                scene['words'] = [{
+                    'word': word,
+                    'start': word_duration * idx,
+                    'end': word_duration * (idx + 1),
+                    'special_type': None
+                } for idx, word in enumerate(words)]
+        
+        logger.info(f"Successfully generated timing data. Duration: {timing_data['totalDuration']:.2f}s, Scenes: {len(timing_data['scenes'])}")
+        return True
+            
     except Exception as e:
-        logger.error(f"Error generating timing data: {e}")
+        logger.error(f"Error generating timing data: {str(e)}")
+        logger.error("Stack trace:", exc_info=True)
         return False
 
 def main():

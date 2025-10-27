@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Revenge Thumbnail</title>
+    <link href="https://fonts.googleapis.com/css2?family=FredokaOne:wght@400&family=Roboto:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+        }
+        
+        /* Dynamic font size calculation */
+        .dynamic-text {
+            font-size: var(--dynamic-font-size, 48px); /* Default size if calculation fails */
+            line-height: 1.2;
+            transition: font-size 0.3s ease;
+            max-width: 90%;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        body {
+            width: 1280px;
+            height: 720px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #212121 50%, #000000 100%);
+            position: relative;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .thumbnail-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        
+        .content-wrapper {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Dark Crime Post Styles */
+        .facebook-post {
+            background: linear-gradient(145deg, #2a2a2a 0%, #1a1a1a 100%);
+            background-image: radial-gradient(circle at 20% 80%, rgba(139, 0, 0, 0.1) 0%, transparent 50%);
+            border-radius: 0;
+            padding: 80px;
+            margin: 0;
+            box-shadow: none;
+            width: 100%;
+            height: 100%;
+            border: none;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            
+            position: absolute;
+            top: 25px;
+            left: 25px;
+        }
+        
+        .full-story-badge {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            background: linear-gradient(135deg, #8b00008c 0%, #ff000057 100%);
+            color: white;
+            padding: 18px 30px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 45px;
+            box-shadow: 0 6px 25px rgba(139,0,0,0.7), 0 0 30px rgba(255,0,0,0.5);
+            z-index: 10;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            
+            border: 5px solid black;
+        }
+        
+        .profile-section {
+            display: flex;
+            align-items: center;
+        }
+        
+        .profile-pic {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            overflow: hidden;
+            margin-right: 35px;
+            border: 5px solid #8B0000;
+            box-shadow: 0 4px 20px rgba(139,0,0,0.6);
+        }
+        
+        .profile-pic img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .username {
+            font-weight: bold;
+            color: #ffffff;
+            font-size: 55px;
+            margin-bottom: 0px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-shadow: 3px 3px 8px rgba(139,0,0,0.8), 1px 1px 4px rgba(0,0,0,0.9);
+        }
+        
+        .verified-badge {
+            background: linear-gradient(135deg, #8b000077, #ff0000b2);
+            color: white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            margin: 0 8px;
+            vertical-align: middle;
+            box-shadow: 0 4px 15px rgba(139,0,0,0.7);
+        }
+        
+        .post-time {
+            color: #1d2625;
+            font-size: 42px;
+        }
+        
+        .post-menu {
+            color: #b0b0b0;
+            font-size: 50px;
+            cursor: pointer;
+            padding: 20px;
+        }
+        
+        .post-content {
+            margin-top: 100px;
+            padding-top: 10px;
+        }
+        
+        .post-text {
+            color: #ffffff;
+            font-size: 68px;
+            line-height: 1.35;
+            margin-bottom: 20px;
+            font-weight: 600;
+            text-shadow: 4px 4px 15px rgba(139,0,0,0.9), 2px 2px 8px rgba(0,0,0,0.95), 0 0 25px rgba(255,0,0,0.5);
+            text-align: left;
+            word-wrap: break-word;
+            max-width: 100%;
+        }
+        
+        .main-quote {
+            font-weight: 700;
+            color: #ffffff;
+        }
+        
+        .post-engagement {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 2px solid #4a4a4a;
+            margin-top: 30px;
+            padding-top: 20px;
+            position: relative;
+            top: 60px;
+        }
+        
+        .reactions {
+            display: flex;
+            align-items: center;
+        }
+        
+        .reaction-icons {
+            margin-right: 22px;
+            font-size: 58px;
+            display: flex;
+            gap: 6px;
+        }
+        
+        .reaction-count {
+            color: #b0b0b0;
+            font-size: 50px;
+            font-weight: 600;
+        }
+        
+        .comments-shares {
+            color: #b0b0b0;
+            font-size: 50px;
+            font-weight: 500;
+        }
+        
+        .comments-shares span {
+            margin-left: 25px;
+        }
+        
+        @keyframes crimePulse {
+            0% { 
+                transform: scale(1);
+                box-shadow: 0 6px 25px rgba(139,0,0,0.7), 0 0 30px rgba(255,0,0,0.5);
+            }
+            50% { 
+                transform: scale(1.02);
+                box-shadow: 0 8px 35px rgba(139,0,0,0.9), 0 0 40px rgba(255,0,0,0.7);
+            }
+            100% { 
+                transform: scale(1);
+                box-shadow: 0 6px 25px rgba(139,0,0,0.7), 0 0 30px rgba(255,0,0,0.5);
+            }
+        }
+        
+        .full-story-badge {
+            animation: crimePulse 2.5s ease-in-out infinite;
+        }
+        
+        /* Dark atmospheric effect */
+        .facebook-post {
+            box-shadow: 0 0 50px rgba(139,0,0,0.3), inset 0 0 100px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="thumbnail-container">
+        <div class="content-wrapper">
+            <div class="facebook-post">
+                <div class="full-story-badge">[PAYBACK]</div>
+                <div class="post-header">
+                    <div class="profile-section">
+                        <div class="profile-pic">
+                            <img src="{{ profile_pic }}" alt="Profile">
+                        </div>
+                        <div class="user-info">
+                            <div class="username">
+                               Ultimate Revenge <span class="verified-badge">✓</span>💀
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="post-content">
+                    <p class="post-text">
+                        <span class="main-quote dynamic-text" id="dynamic-title">{{ title }}</span>
+                        <script>
+                            function adjustFontSize() {
+                                const title = document.getElementById('dynamic-title');
+                                const container = title.parentElement;
+                                const maxWidth = container.offsetWidth * 0.9;
+                                const maxHeight = container.offsetHeight * 0.6;
+                                
+                                let fontSize = 48; // Starting font size
+                                title.style.fontSize = `${fontSize}px`;
+                                
+                                // Adjust based on length of text
+                                const textLength = title.textContent.length;
+                                if (textLength > 100) {
+                                    fontSize = Math.max(28, 48 - (textLength - 100) * 0.2);
+                                } else if (textLength < 50) {
+                                    fontSize = Math.min(72, 48 + (50 - textLength) * 0.5);
+                                }
+                                
+                                // Fine-tune based on container size
+                                while (
+                                    (title.offsetWidth > maxWidth || title.offsetHeight > maxHeight) 
+                                    && fontSize > 24
+                                ) {
+                                    fontSize -= 2;
+                                    title.style.fontSize = `${fontSize}px`;
+                                }
+                                
+                                // Set the final calculated size
+                                title.style.setProperty('--dynamic-font-size', `${fontSize}px`);
+                            }
+                            
+                            // Run after content is loaded
+                            window.addEventListener('load', adjustFontSize);
+                            // Also run after a short delay to ensure custom fonts are loaded
+                            setTimeout(adjustFontSize, 100);
+                        </script>
+                    </p>
+                    <div class="post-engagement">
+                        <div class="reactions">
+                            <div class="reaction-icons">
+                                <span>�</span><span>�</span><span>🎯</span>
+                            </div>
+                            <span class="reaction-count">{{ likes|round(-3)|int|format_k }}K</span>
+                        </div>
+                        <div class="comments-shares">
+                            <span>{{ comments|round(-2)|int|format_k }}K Comments</span>
+                            <span>{{ shares|round(-2)|int|format_k }}K Shares</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

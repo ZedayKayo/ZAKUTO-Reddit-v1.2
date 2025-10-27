@@ -229,23 +229,46 @@ def extract_story_text(text: str) -> str:
         if not line.strip():
             continue
 
-        # Skip metadata lines like Image:, Text:, or section titles in bold
-        if re.match(r"^Image:|^Text:|^#+\s.*|\[.*?\]:", line):
+        # Skip metadata lines and headers
+        if re.match(r"^Image:|^Text:|^#+\s.*|\[.*?\]:|^>|^\d+\.", line):
             print(f"Skipping metadata line: {line[:50]}...")
             continue
 
-        # For lines containing narration, remove the bracketed sounds
-        # e.g., "[sound of rain] It started..." -> "It started..."
+        # Remove bracketed content (sounds, notes, etc)
         clean_line = re.sub(r"\[.*?\]", "", line)
         
-        # Remove emojis
-        clean_line = re.sub(r"[\U0001F600-\U0001F64F\U0001F300-\U0001F5FF\U0001F680-\U0001F6FF]", "", clean_line)
+        # Remove emojis and extended unicode characters
+        clean_line = re.sub(r"[\U0001F300-\U0001F9FF\U0001F600-\U0001F64F\U0001F680-\U0001F6FF\u2600-\u26FF\u2700-\u27BF]", "", clean_line)
         
-        # Remove asterisks used for emphasis (e.g., *stares* becomes stares)
-        clean_line = re.sub(r'\*([^*]+)\*', r'\1', clean_line)
+        # Remove markdown formatting
+        # Asterisks for emphasis
+        clean_line = re.sub(r'\*{1,3}([^*]+)\*{1,3}', r'\1', clean_line)
+        clean_line = clean_line.replace('*', '')
+        # Underscores for emphasis
+        clean_line = re.sub(r'_{1,3}([^_]+)_{1,3}', r'\1', clean_line)
+        clean_line = clean_line.replace('_', ' ')
+        # Strikethrough
+        clean_line = re.sub(r'~~([^~]+)~~', r'\1', clean_line)
+        # Superscript
+        clean_line = re.sub(r'\^([^\s]+)', r'\1', clean_line)
         
-        # Remove leading/trailing whitespace
-        clean_line = clean_line.strip()
+        # Remove URLs
+        clean_line = re.sub(r'http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|[!*\\(\\),]|(?:%[0-9a-fA-F][0-9a-fA-F]))+', '', clean_line)
+        
+        # Convert common HTML entities
+        clean_line = clean_line.replace('&amp;', 'and')
+        clean_line = clean_line.replace('&lt;', 'less than')
+        clean_line = clean_line.replace('&gt;', 'greater than')
+        clean_line = clean_line.replace('&quot;', '"')
+        clean_line = clean_line.replace('&apos;', "'")
+        
+        # Normalize multiple punctuation
+        clean_line = re.sub(r'\.{3,}', '...', clean_line)  # ellipsis
+        clean_line = re.sub(r'!{2,}', '!', clean_line)     # multiple exclamation
+        clean_line = re.sub(r'\?{2,}', '?', clean_line)    # multiple question marks
+        
+        # Remove leading/trailing whitespace and normalize spaces
+        clean_line = ' '.join(clean_line.split())
 
         # Add the cleaned line if it's not empty
         if clean_line:

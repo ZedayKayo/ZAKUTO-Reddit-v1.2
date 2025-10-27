@@ -14,7 +14,7 @@ Config.overrideWebpackConfig((currentConfiguration) => {
       rules: [
         ...(currentConfiguration.module?.rules ?? []),
         {
-          test: /\.(wav|mp3|gif)$/,
+          test: /\.(wav|mp3|gif|mp4|webm)$/,
           type: 'asset/resource',
           generator: {
             filename: 'static/media/[name][ext]'
@@ -27,10 +27,16 @@ Config.overrideWebpackConfig((currentConfiguration) => {
       fallback: {
         ...currentConfiguration.resolve?.fallback,
         fs: false,
-        path: false,
+        path: false,  
       },
     },
   };
 });
 
-Config.setConcurrency(1);
+// Using single core to ensure sequential video processing
+// Enable multi-core rendering with proper sequencing
+Config.setConcurrency(10);
+
+
+// Set higher quality JPEG compression for better performance while maintaining reasonable file size
+Config.setJpegQuality(80);  // Balanced quality vs performance

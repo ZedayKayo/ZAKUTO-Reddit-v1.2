@@ -24,8 +24,13 @@ class RedditStoryFetcher:
     
     def __init__(self):
         """Initialize the Reddit API client with credentials."""
-        self.client_id = "KbFeQeN9hQ-mRPjBTxI4wg"
-        self.client_secret = "yNvKT_66i7q02pu4g_iY-hf3ZMsITQ"
+        # Load credentials from environment variables
+        self.client_id = os.getenv('REDDIT_CLIENT_ID')
+        self.client_secret = os.getenv('REDDIT_CLIENT_SECRET')
+        
+        if not self.client_id or not self.client_secret:
+            raise ValueError("Reddit API credentials not found. Please set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in your .env file")
+            
         self.user_agent = "RedditStoryFetcher/1.0"
         self.base_url = "https://oauth.reddit.com"
         self.auth_url = "https://www.reddit.com/api/v1/access_token"
@@ -118,6 +123,30 @@ class RedditStoryFetcher:
             logger.error(f"Error making request: {str(e)}")
             return {}
     
+    def fetch_stories_from_niche(self, niche_name: str, sort: str = "top", 
+                               limit: int = 10, time_filter: str = "week") -> List[Dict]:
+        """
+        Fetch stories for a specific niche using its configured subreddit.
+        
+        Args:
+            niche_name: Name of the niche to fetch stories for
+            sort: Sort method (hot, new, top, rising)
+            limit: Number of posts to fetch
+            time_filter: Time filter for 'top' sort
+            
+        Returns:
+            List of story dictionaries
+        """
+        niche_loader = NicheLoader()
+        subreddit = niche_loader.get_subreddit_for_niche(niche_name)
+        
+        if not subreddit:
+            logger.error(f"Could not find subreddit for niche: {niche_name}")
+            return []
+            
+        logger.info(f"Fetching stories for niche '{niche_name}' from r/{subreddit}")
+        return self.fetch_stories_from_subreddit(subreddit, sort, limit, time_filter)
+        
     def fetch_stories_from_subreddit(self, subreddit: str, sort: str = "hot", 
                                    limit: int = 25, time_filter: str = "day") -> List[Dict]:
         """
@@ -225,14 +254,20 @@ class RedditStoryFetcher:
         logger.info(f"Successfully fetched {len(comments)} comments")
         return comments
     
-    def save_stories_to_file(self, stories: List[Dict], filename: str = "reddit_stories.json"):
-        """Save fetched stories to a JSON file."""
+    def save_stories_to_file(self, stories: List[Dict], niche_name: str = None):
+        """Save fetched stories to a JSON file using niche-specific filename."""
+        if not stories:
+            logger.warning("No stories to save")
+            return
+            
         os.makedirs(OUTPUT_DIR, exist_ok=True)
+        filename = f"{niche_name}_stories.json" if niche_name else "reddit_stories.json"
         filepath = os.path.join(OUTPUT_DIR, filename)
         
         try:
             with open(filepath, 'w', encoding='utf-8') as f:
                 json.dump(stories, f, indent=2, ensure_ascii=False)
+            logger.info(f"Saved {len(stories)} stories to {filepath}")
             logger.info(f"Stories saved to {filepath}")
         except Exception as e:
             logger.error(f"Error saving stories: {str(e)}")
@@ -374,7 +409,15 @@ def main():
             if not stories:
                 logger.warning(f"No stories were fetched for niche: {args.niche}")
                 return False
+                
+            # Save stories with niche-specific filename
+            niche_filename = f"{args.niche}_stories.json"
+            fetcher.save_stories_to_file(stories, niche_filename)
         else:
+            if not args.subreddit:
+                logger.error("Subreddit is required when niche is not provided")
+                return False
+                
             stories = fetcher.fetch_stories_from_subreddit(
                 subreddit=args.subreddit,
                 sort=args.sort,
@@ -384,12 +427,13 @@ def main():
             if not stories:
                 logger.warning("No stories were fetched")
                 return False
-        
-        if args.text_format:
-            for story in stories:
-                fetcher.save_story_as_text(story)
-        else:
-            fetcher.save_stories_to_file(stories, args.output)
+            
+            # Save stories with default filename if no niche specified
+            if args.text_format:
+                for story in stories:
+                    fetcher.save_story_as_text(story)
+            else:
+                fetcher.save_stories_to_file(stories)
         
         logger.info(f"Successfully processed {len(stories)} stories from r/{args.subreddit}")
         

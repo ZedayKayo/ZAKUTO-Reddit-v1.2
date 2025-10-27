@@ -113,14 +113,21 @@ Return only the outro text, nothing else.
         print(f"❌ Failed to enhance story: {e}")
         return False
 
-def process_reddit_story(story_index=None):
+def process_reddit_story(story_index=None, niche_name=None):
     """Process a Reddit story into enhanced content."""
     # Load Reddit stories
-    stories_path = os.path.join(OUTPUT_DIR, "reddit_stories.json")
+    filename = f"{niche_name}_stories.json" if niche_name else "reddit_stories.json"
+    stories_path = os.path.join(OUTPUT_DIR, filename)
     
     try:
         if not os.path.exists(stories_path):
-            raise FileNotFoundError(f"Reddit stories file not found: {stories_path}")
+            # Fallback to old filename for backward compatibility
+            old_stories_path = os.path.join(OUTPUT_DIR, "reddit_stories.json")
+            if os.path.exists(old_stories_path):
+                stories_path = old_stories_path
+                logger.warning(f"Using legacy stories file: {old_stories_path}")
+            else:
+                raise FileNotFoundError(f"Reddit stories file not found: {stories_path}")
             
         with open(stories_path, 'r', encoding='utf-8') as f:
             stories = json.load(f)

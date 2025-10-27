@@ -27,7 +27,9 @@ if src_dir not in sys.path:
 from utils.logger_config import setup_logger
 from utils.paths import STORY_OUTPUT_DIR, ensure_directories_exist
 from utils.niche_loader import NicheLoader
+from utils.discord_notifier import DiscordNotifier
 from generators.gen_content import main as generate_content
+from datetime import datetime
 from generators.gen_image_prompts import main as generate_image_prompts
 from generators.gen_image import main as generate_images
 from generators.gen_voice import main as generate_voice
@@ -148,11 +150,17 @@ def process_niche(niche_name: str, format_plan: list, stories: list, upload: boo
         return False
 
 def load_stories(niche_name: str):
-    """Load Reddit stories from JSON file."""
-    stories_file = os.path.join(STORY_OUTPUT_DIR, "reddit_stories.json")
+    """Load Reddit stories from niche-specific JSON file."""
+    stories_file = os.path.join(STORY_OUTPUT_DIR, f"{niche_name}_stories.json")
     try:
         if not os.path.exists(stories_file):
-            raise FileNotFoundError(f"Reddit stories file not found: {stories_file}")
+            # Fallback to old filename for backward compatibility
+            old_stories_file = os.path.join(STORY_OUTPUT_DIR, "reddit_stories.json")
+            if os.path.exists(old_stories_file):
+                stories_file = old_stories_file
+                logger.warning(f"Using legacy stories file: {old_stories_file}")
+            else:
+                raise FileNotFoundError(f"Reddit stories file not found: {stories_file}")
             
         with open(stories_file, 'r', encoding='utf-8') as f:
             stories = json.load(f)
@@ -370,7 +378,10 @@ def confirm_plan(format_plan, stories):
             print("Please enter 'y' or 'n'")
 
 def process_story(niche_name: str, story: dict, format_name: str, story_index: int, current: int, total: int, auto_upload=False):
-    """Process a single Reddit story into a video."""
+    """Process a single story into a video."""
+    processing_times = {}
+    start_total = time.time()
+    
     try:
         ensure_directories_exist()
         
@@ -378,51 +389,67 @@ def process_story(niche_name: str, story: dict, format_name: str, story_index: i
         print(f"🎯 Story #{story_index}: {story['title'][:50]}...")
         print(f"📐 Format: {format_name}")
         
+        # Initialize Discord notifier
+        notifier = DiscordNotifier()
+        
         # 1. Process and enhance Reddit story content
         print("\n=== Processing Reddit Story ===")
         from generators.process_reddit_story import process_reddit_story
-        if not process_reddit_story(story_index):
+        if not process_reddit_story(story_index, niche_name):
             raise Exception("Failed to process Reddit story")
         
         # Skip image generation for shortStockVideo format
         if format_name != "shortStockVideo":
             # 2. Generate image prompts from enhanced content
             print("\n=== Generating Image Prompts ===")
+            prompt_start = time.time()
             sys.argv = [sys.argv[0], '--auto', niche_name]
             generate_image_prompts()
+            processing_times["Image Prompts"] = time.time() - prompt_start
             
             # Generate images (with proper dimensions for format)
             print("\n=== Generating Images ===")
+            image_start = time.time()
             images_format = 'short' if format_name in ['short', 'splitShort'] else 'video'
             sys.argv = [sys.argv[0], '--auto', niche_name, '--format', images_format]
             if format_name == 'splitShort':
                 sys.argv += ['--width', '1080', '--height', '960']
             generate_images()
+            processing_times["Image Generation"] = time.time() - image_start
         else:
             print("\n=== Skipping Image Generation (using stock video) ===")
         
         # 3. Generate voice
         print("\n=== Generating Voice ===")
+        voice_start = time.time()
         sys.argv = [sys.argv[0], '--auto', niche_name]
         generate_voice()
+        processing_times["Voice Generation"] = time.time() - voice_start
         
         # 4. Generate timing
         print("\n=== Generating Timing ===")
+        timing_start = time.time()
         sys.argv = [sys.argv[0], '--auto', niche_name]
         generate_timing()
+        processing_times["Timing Generation"] = time.time() - timing_start
         
         # 5. Generate background music
         print("\n=== Generating Background Music ===")
+        music_start = time.time()
         sys.argv = [sys.argv[0], '--auto', niche_name]
         generate_music()
+        processing_times["Music Generation"] = time.time() - music_start
         
         # 6. Generate thumbnail
         print("\n=== Generating Thumbnail ===")
+        thumb_start = time.time()
         sys.argv = [sys.argv[0], '--auto', niche_name]
         generate_thumbnail()
+        processing_times["Thumbnail Generation"] = time.time() - thumb_start
         
         # 7. Render video in appropriate format
         print("\n=== Rendering Video ===")
+        render_start = time.time()
         if format_name == "video":
             render_video(niche_name, "VideoHorizontal")
         elif format_name == "short":
@@ -431,16 +458,26 @@ def process_story(niche_name: str, story: dict, format_name: str, story_index: i
             render_video(niche_name, "VideoSplitVertical")
         elif format_name == "shortStockVideo":
             render_video(niche_name, "VideoVerticalStockVideo")
+        processing_times["Video Rendering"] = time.time() - render_start
             
         # 8. Generate YouTube metadata
         print("\n=== Generating YouTube Metadata ===")
+        metadata_start = time.time()
         sys.argv = [sys.argv[0], '--auto', niche_name]
         generate_ytb_metadata()
+        processing_times["Metadata Generation"] = time.time() - metadata_start
+
+        video_url = None
+        upload_time = None
+        visibility = "not uploaded"
+        channel_id = None
+        upload_info = {}
 
         # 9. Upload to YouTube if requested
         if auto_upload:
             print("\n=== Uploading to YouTube ===")
             from generators.ytb_uploader import upload_video
+            upload_start = time.time()
             try:
                 # Get video path and metadata
                 video_path = os.path.join(os.path.dirname(__file__), "..", "..", "remotion", "public", "ResultVideo", "product.mp4")
@@ -462,11 +499,54 @@ def process_story(niche_name: str, story: dict, format_name: str, story_index: i
                     raise Exception("Failed to authenticate with YouTube")
                 
                 # Upload the video
-                upload_video(service, video_path, metadata)
+                upload_info = upload_video(service, video_path, metadata)
                 print("✅ Video uploaded to YouTube successfully!")
+                
+                # Update video information for Discord notification
+                video_url = f"https://youtube.com/watch?v={upload_info.get('video_id', '')}"
+                visibility = upload_info.get('privacy_status', 'private')
+                channel_id = upload_info.get('channel_id', '')
+                upload_time = datetime.now()
+                
             except Exception as e:
                 print(f"❌ Error uploading to YouTube: {str(e)}")
                 traceback.print_exc()
+                processing_times["Upload Error"] = str(e)
+            finally:
+                processing_times["Upload"] = time.time() - upload_start
+        
+        # Calculate total duration
+        total_duration = time.time() - start_total
+        
+        # Send Discord notification
+        try:
+            # Get video duration from timing.json
+            video_duration = "Unknown"
+            try:
+                timing_path = os.path.join("remotion", "public", "metadata", "timing.json")
+                if os.path.exists(timing_path):
+                    with open(timing_path, 'r') as f:
+                        timing_data = json.load(f)
+                        total_seconds = timing_data.get('totalDuration', 0)
+                        minutes = int(total_seconds // 60)
+                        seconds = int(total_seconds % 60)
+                        video_duration = f"{minutes}:{seconds:02d}"
+            except Exception as e:
+                logger.warning(f"Could not get video duration: {e}")
+
+            notifier.send_video_completion_notification(
+                title=story['title'],
+                channel_name=niche_name.replace('_', ' ').title(),
+                processing_times=processing_times,
+                upload_time=upload_time or datetime.now(),
+                visibility=visibility,
+                video_url=video_url or "Video not uploaded",
+                niche=niche_name,
+                total_duration=total_duration,
+                video_duration=video_duration
+            )
+        except Exception as e:
+            logger.error(f"Failed to send Discord notification: {str(e)}")
         
         print(f"✅ Video {current} completed successfully!")
         return True

@@ -1,4 +1,4 @@
-import {AbsoluteFill, Audio, Sequence, staticFile, Video, useVideoConfig} from "remotion";
+import {AbsoluteFill, Audio, Sequence, staticFile, Video, useCurrentFrame} from "remotion";
 import {WordByWord} from "./WordByWord";
 import {ThumbnailOverlay} from "./ThumbnailOverlay";
 import React, { useMemo } from 'react';
@@ -14,38 +14,65 @@ export const VideoVerticalStockVideo: React.FC<VideoVerticalStockVideoProps> = (
   // Use niche from timing.json if not provided as prop
   const activeNiche = nicheName || data.niche || 'true_crime';
   const totalFrames = Math.floor(data.totalDuration * data.frameRate);
+  const frame = useCurrentFrame();
+  
+  // Pre-defined stock videos with known durations
+  const stockVideos = [
+    'vertical_1.mp4',
+    'vertical_2.mp4',
+    'vertical_3.mp4',
+    'vertical_4.mp4',
+    'vertical_5.mp4',
+    'vertical_6.mp4',
+    'vertical_7.mp4',
+    'vertical_8.mp4',
+    'vertical_9.mp4',
+    'vertical_10.mp4',
+    'vertical_11.mp4',
+    'vertical_12.mp4',
+    'vertical_13.mp4',
+    'vertical_14.mp4',
+    'vertical_15.mp4'
+  ];
 
-  // Define available videos with their durations
-  const availableVideos = useMemo(() => [
-    { src: 'vertical_1.mp4', duration: Math.floor((30 * 30) / 1.5) }, // 30 seconds at 30fps, sped up 1.5x
-    { src: 'vertical_2.mp4', duration: Math.floor((30 * 30) / 1.5) },
-    { src: 'vertical_3.mp4', duration: Math.floor((30 * 30) / 1.5) },
-    { src: 'vertical_4.mp4', duration: Math.floor((30 * 30) / 1.5) },
-    { src: 'vertical_5.mp4', duration: Math.floor((30 * 30) / 1.5) },
-    { src: 'vertical_6.mp4', duration: Math.floor((30 * 30) / 1.5) },
-    { src: 'vertical_7.mp4', duration: Math.floor((30 * 30) / 1.5) }
-  ], []);
-
-  // Calculate total frames needed for all scenes
-  const totalNeededDuration = Math.floor(data.totalDuration * data.frameRate);
-
-  // Assign videos to cover the entire duration
-  const sceneVideos = useMemo(() => {
-    const videos = [];
+  // State for tracking video loading
+  const [loadedVideos, setLoadedVideos] = React.useState<{[key: string]: boolean}>({});
+  
+  // Calculate video segments to play different videos sequentially
+  const videoSequence = useMemo(() => {
+    const segments = [];
+    const videoDuration = 15 * 30; // 15 seconds at 30fps
     let currentFrame = 0;
     
-    while (currentFrame < totalNeededDuration) {
-      const videoIndex = Math.floor(Math.random() * availableVideos.length);
-      const video = availableVideos[videoIndex];
-      videos.push({
-        ...video,
-        startFrame: currentFrame,
-        endFrame: currentFrame + video.duration
-      });
-      currentFrame += video.duration;
+    // Use deterministic shuffling based on video index
+    const shuffledVideos = [...stockVideos]
+      .filter(video => video.trim()) // Remove empty entries
+      .sort((a, b) => a.localeCompare(b)); // Consistent ordering
+    
+    // Calculate current video based on frame
+    const currentVideoIndex = Math.floor(frame / videoDuration) % shuffledVideos.length;
+    let videoIndex = currentVideoIndex;
+    
+    while (currentFrame < totalFrames) {
+      if (shuffledVideos[videoIndex]) {
+        segments.push({
+          src: shuffledVideos[videoIndex],
+          startFrame: currentFrame,
+          duration: videoDuration,
+          id: `${videoIndex}-${currentFrame}`
+        });
+      }
+      
+      currentFrame += videoDuration;
+      videoIndex = (videoIndex + 1) % shuffledVideos.length;
     }
-    return videos;
-  }, [availableVideos, totalNeededDuration]);
+    
+    return segments;
+  }, [totalFrames]);
+
+
+
+
 
   return (
     <AbsoluteFill style={{
@@ -63,27 +90,48 @@ export const VideoVerticalStockVideo: React.FC<VideoVerticalStockVideoProps> = (
         <Audio src={staticFile('generatedVoice/background_music.wav')} volume={0.3} loop />
       </Sequence>
 
-      {/* Background Videos */}
-      {sceneVideos.map((video, index) => (
-        <Sequence
-          key={index}
-          from={video.startFrame}
-          durationInFrames={video.duration}
-        >
-          <AbsoluteFill style={{backgroundColor: '#1a1a1a'}}>
-            <Video
-              src={staticFile(`vertical_stock_videos/${video.src}`)}
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover'
-              }}
-              muted
-              loop={false}
-            />
-          </AbsoluteFill>
-        </Sequence>
-      ))}
+      {/* Background Videos with Sequential Loading */}
+      <AbsoluteFill style={{backgroundColor: '#1a1a1a'}}>
+        {videoSequence.map((video, index) => {
+          // Determine if this video should be rendered based on the current frame
+          const isCurrentVideo = frame >= video.startFrame && 
+                               frame < (video.startFrame + video.duration);
+          const shouldPreload = frame >= video.startFrame - 30 && 
+                              frame < (video.startFrame + video.duration);
+          
+          if (!isCurrentVideo && !shouldPreload) {
+            return null;
+          }
+
+          return (
+            <Sequence
+              key={`video-${video.id}`}
+              from={video.startFrame}
+              durationInFrames={video.duration}
+            >
+              <AbsoluteFill>
+                <Video
+                  src={staticFile(`vertical_stock_videos/${video.src}`)}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover'
+                  }}
+                  volume={0}
+                  loop={false}
+                  muted
+                  onLoad={() => {
+                    setLoadedVideos(prev => ({
+                      ...prev,
+                      [video.id]: true
+                    }));
+                  }}
+                />
+              </AbsoluteFill>
+            </Sequence>
+          );
+        })}
+      </AbsoluteFill>
 
       {/* Scenes with Words Overlay */}
       {data.scenes.map((scene: TimingScene, index: number) => {

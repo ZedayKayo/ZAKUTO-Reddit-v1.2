@@ -1,75 +1,90 @@
 {
     "name": "true_crime",
     "description": "True crime stories and mysteries",
-    "video_formats": ["video", "short", "splitShort"],
+    "video_formats": ["video", "short"],
     "media": {
         "voices": [
-            "am_onyx", "bm_george", "am_adam", "bm_daniel", "bm_lewis", 
-            "am_liam", "am_michael"
+            "bm_george", "am_adam", 
+            "bm_daniel", "am_michael",
+            "am_liam"
         ],
         "voice_config": {
-            "speed": 1.1,
+            "speed": 1.2,
             "pitch": 1.0,
             "volume": 1.2
         },
         "music_folder": "true_crime_music",
         "music_config": {
-            "volume": 0.7,
-            "fadeIn": 2.0,
-            "fadeOut": 2.0,
+            "volume": 0.75,
+            "fadeIn": 1.5,
+            "fadeOut": 1.5,
             "loop": true
         },
         "timing_config": {
             "sentenceGap": 0.3,
             "endDelay": 0.5,
-            "naturalTiming": false
+            "naturalTiming": true
         }
     },
     "style_config": {
         "regularText": {
             "fontFamily": "Creepster",
-            "fontSize": "5.8rem",
-            "baseColor": "#F5F5F5",
+            "fontSize": "6.5rem",
+            "baseColor": "#FFFFFF",
             "highlightColor": "#8B0000",
-            "strokeWidth": "3px",
-            "baseStrokeColor": "#2C0000",
-            "highlightStrokeColor": "#FFFFFF",
-            "wordsToDisplay": 3
+            "strokeWidth": "4px",
+            "baseStrokeColor": "#1A1A1A",
+            "highlightStrokeColor": "#2C0000",
+            "wordsToDisplay": 2,
+            "textTransform": "uppercase",
+            "letterSpacing": "-0.02em",
+            "textShadow": "5px 5px 0px #000000, 0 0 30px rgba(0,0,0,0.9)"
         },
         "highlightedWord": {
-            "backgroundColor": "rgba(139, 0, 0, 0.15)",
-            "drippingGif": {
-                "path": "/assets/gifs/true_crime_gifs/dripping_blood.gif",
-                "opacity": 0.9,
-                "blendMode": "multiply",
-                "filter": "drop-shadow(0 0 8px rgba(255,0,0,0.3))"
-            },
-            "textShadow": "4px 4px 8px rgba(0,0,0,1), -2px -2px 4px rgba(0,0,0,0.8), 0 0 20px rgba(139,0,0,1), 0 0 35px rgba(139,0,0,0.7), 0 0 50px rgba(255,0,0,0.4)",
-            "animation": "flicker 0.8s ease-in-out infinite",
-            "scale": 1.2
+            "backgroundColor": "transparent",
+            "padding": "10px 0.2em",
+            "borderRadius": "0.1em",
+            "lineHeight": "1.1em",
+            "textShadow": "3px 3px 6px rgba(139,0,0,0.9), -2px -2px 4px rgba(139,0,0,0.8), 0 0 25px rgba(139,0,0,0.8), 0 0 40px rgba(139,0,0,0.5)",
+            "animation": "crimeGlow 0.8s ease-in-out infinite",
+            "scale": 1.15
         }
     },
+    "reddit_config": {
+        "subreddits": [
+            "TrueCrime",
+            "UnsolvedMysteries",
+            "CrimeScene",
+            "truecrimediscussion",
+            "UnresolvedMysteries",
+            "RBI",
+            "ColdCases",
+            "LetsNotMeet"
+        ],
+        "sort_by": "top",
+        "time_range": "day",
+        "min_upvotes": null,
+        "min_comments": null,
+        "post_flair": null,
+        "min_word_count": 200,
+        "exclude_keywords": [
+            "meta",
+            "update",
+            "[META]",
+            "question",
+            "megathread",
+            "weekly",
+            "monthly"
+        ],
+        "min_post_age": "1d",
+        "min_upvote_ratio": null
+    },
     "prompts": {
-        "content": {
-            "video": {
-                "prompts": [
-                    "true_crime_video_prompt",
-                    "true_crime_video_prompt_2",
-                    "true_crime_video_prompt_3"
-                ]
-            },
-            "short": {
-                "prompts": [
-                    "true_crime_short_prompt",
-                    "true_crime_short_prompt_2"
-                ]
-            }
-        },
         "image": {
             "prompts": ["true_crime_image_theme_prompt", "true_crime_image_theme_prompt_2"]
         },
         "metadata": {
-            "prompts": ["ytb_metadata_prompt", "ytb_metadata_prompt_2"]
+            "prompts": ["ytb_metadata_prompt"]
         }
     },
     "youtube": {

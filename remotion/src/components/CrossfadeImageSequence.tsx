@@ -24,8 +24,11 @@ export const CrossfadeImageSequence: React.FC<CrossfadeImageSequenceProps> = ({
   // Calculate when to start the transition (near the end of this scene)
   const transitionStartFrame = Math.max(0, totalFrames - transitionFrames);
   
+  // Ensure sequential processing by waiting for current image to load
+  const [currentImageLoaded, setCurrentImageLoaded] = React.useState(false);
+  
   // Current image opacity (starts at 1, fades out during transition)
-  const currentOpacity = nextSrc && frame >= transitionStartFrame
+  const currentOpacity = nextSrc && frame >= transitionStartFrame && currentImageLoaded
     ? interpolate(
         frame,
         [transitionStartFrame, totalFrames],
@@ -35,7 +38,7 @@ export const CrossfadeImageSequence: React.FC<CrossfadeImageSequenceProps> = ({
     : 1;
   
   // Next image opacity (starts at 0, fades in during transition)
-  const nextOpacity = nextSrc && frame >= transitionStartFrame
+  const nextOpacity = nextSrc && frame >= transitionStartFrame && currentImageLoaded
     ? interpolate(
         frame,
         [transitionStartFrame, totalFrames],
@@ -81,6 +84,7 @@ export const CrossfadeImageSequence: React.FC<CrossfadeImageSequenceProps> = ({
             height: '100%',
             objectFit: 'cover',
           }}
+          onLoad={() => setCurrentImageLoaded(true)}
         />
       </div>
       

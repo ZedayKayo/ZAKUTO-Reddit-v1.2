@@ -78,21 +78,29 @@ def generate_structured_story(prompt: str) -> dict:
         logger.error(f"Error generating structured story with Gemini API: {e}")
         raise
  
-def handle_reddit_stories(story_index=None):
+def handle_reddit_stories(story_index=None, niche_name=None):
     """Handle Reddit stories enhancement workflow.
     
     Args:
         story_index (int, optional): Index of specific story to process (0-based).
+        niche_name (str, optional): Name of the niche to process stories for.
                                    If None, processes all top 10 stories.
     """
     import json
     
     # Path to reddit stories JSON file
-    reddit_stories_path = os.path.join(OUTPUT_DIR, "reddit_stories.json")
+    filename = f"{niche_name}_stories.json" if niche_name else "reddit_stories.json"
+    reddit_stories_path = os.path.join(OUTPUT_DIR, filename)
     
     if not os.path.exists(reddit_stories_path):
-        print(f"❌ Reddit stories file not found: {reddit_stories_path}")
-        print("NOTE: Please run the Reddit story fetcher first:")
+        # Try fallback to old filename
+        old_stories_path = os.path.join(OUTPUT_DIR, "reddit_stories.json")
+        if os.path.exists(old_stories_path):
+            reddit_stories_path = old_stories_path
+            print(f"⚠️ Using legacy stories file: {old_stories_path}")
+        else:
+            print(f"❌ Reddit stories file not found: {reddit_stories_path}")
+            print("NOTE: Please run the Reddit story fetcher first:")
         print("   python src/generators/redditStoryFetcher.py nosleep")
         return
     
