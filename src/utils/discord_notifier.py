@@ -57,10 +57,14 @@ class DiscordNotifier:
         total_time = self.format_duration(total_duration)
         
         # Format processing times
-        process_times = "\n".join([
-            f"⚡ {stage}: {self.format_duration(time)}"
-            for stage, time in processing_times.items()
-        ])
+        process_times = []
+        for stage, time in processing_times.items():
+            if isinstance(time, (int, float)):
+                formatted_time = self.format_duration(float(time))
+            else:
+                formatted_time = str(time)  # For error messages or other string values
+            process_times.append(f"⚡ {stage}: {formatted_time}")
+        process_times = "\n".join(process_times)
 
         # Create message with emoji and formatting
         message = f"""

@@ -3,11 +3,15 @@
     "description": "True crime stories and mysteries",
     "video_formats": ["video", "short"],
     "media": {
-        "voices": [
-            "bm_george", "am_adam", 
-            "bm_daniel", "am_michael",
-            "am_liam"
-        ],
+        "voices": {
+            "male": [
+                "bm_george", "am_adam", 
+                "bm_daniel", "am_michael"
+            ],
+            "female": [
+                "af_jessica", "bf_isabella"
+            ]
+        },
         "voice_config": {
             "speed": 1.2,
             "pitch": 1.0,

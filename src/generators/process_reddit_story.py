@@ -19,24 +19,30 @@ def enhance_reddit_story(story):
     """
     Enhance a Reddit story with proper formatting, grammar fixes, and engaging elements.
     """
-    # Create enhancement prompt
+    # Create enhancement prompt with gender analysis
     enhancement_prompt = f"""
-Please improve and enhance this Reddit story while maintaining its authentic voice and narrative style. 
-Fix any grammar, spelling, or formatting issues. Make the story more engaging and readable while preserving the original meaning and tone.
+Analyze and enhance this Reddit story while preserving its authentic voice and narrative style.
+Return a JSON object with the enhanced story and the detected gender of the main narrator/protagonist.
 
 Original Title: {story['title']}
 
 Original Story:
 {story['content']}
 
-Please return an improved version that:
-1. Fixes any grammatical or spelling errors
-2. Improves readability and flow
-3. Maintains the authentic Reddit storytelling voice
-4. Keeps all the key plot points and details
-5. Ensures proper paragraph structure
+Please analyze the text and return a JSON object with:
+1. "content": The enhanced story that:
+   - Fixes any grammar, spelling, and formatting issues
+   - Improves readability and flow
+   - Maintains authentic voice
+   - Keeps all key plot points and details
+   - Ensures proper paragraph structure
 
-Return the enhanced story content only, without additional commentary.
+2. "gender": "male" or "female" based on narrator/protagonist
+   - Analyze pronouns (I/me/my + he/him/his or she/her/hers)
+   - Look for gender-specific terms (guy, girl, man, woman, etc.)
+   - If unclear, set to "unknown"
+
+Return ONLY a valid JSON object with these two fields, no other text.
 """
     
     # Create engaging intro prompt
@@ -69,9 +75,9 @@ Return only the outro text, nothing else.
 """
 
     try:
-        # Generate enhanced versions
-        print("Enhancing story content...")
-        enhanced_content = gemini.generate_content(enhancement_prompt, "")
+        # Generate enhanced versions with gender detection
+        print("Enhancing story content and detecting gender...")
+        enhanced_result = json.loads(gemini.generate_content(enhancement_prompt, ""))
         
         print("Generating engaging intro...")
         engaging_intro = gemini.generate_content(intro_prompt, "")
@@ -82,8 +88,9 @@ Return only the outro text, nothing else.
         # Create the structured content
         content_data = {
             'intro': engaging_intro.strip(),
-            'content': enhanced_content.strip(),
+            'content': enhanced_result['content'].strip(),
             'outro': dynamic_outro.strip(),
+            'gender': enhanced_result['gender'],  # Store detected gender
             'reddit_metadata': {
                 'original_title': story['title'],
                 'score': story.get('score', 0),

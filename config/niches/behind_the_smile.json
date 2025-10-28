@@ -3,9 +3,16 @@
     "description": "Behind The Smile - Uncovering hidden truths and dark secrets behind seemingly perfect facades",
     "video_formats": ["short", "splitShort"],
     "media": {
-        "voices": [
-            "af_bella", "af_heart", "af_river", "af_sarah"
-        ],
+        "voices": {
+            "male": [
+                "am_david", "am_ethan",
+                "am_michael", "am_james"
+            ],
+            "female": [
+                "af_bella", "af_heart",
+                "af_river", "af_sarah"
+            ]
+        },
         "voice_config": {
             "speed": 1.1,
             "pitch": 0.9,

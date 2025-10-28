@@ -285,10 +285,11 @@ def main():
         return
 
     action = "scheduled" if schedule_time else "uploaded"
-    success = upload_video(service, args.video, metadata, schedule_time)
+    upload_result = upload_video(service, args.video, metadata, schedule_time)
 
-    if success:
+    if isinstance(upload_result, dict) and upload_result.get('video_id'):
         print(f"Video {action} successfully to {account}/{channel}!")
+        print(f"Video URL: https://youtube.com/watch?v={upload_result['video_id']}")
     else:
         print(f"Failed to {action} video.")
 

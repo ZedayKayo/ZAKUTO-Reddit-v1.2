@@ -410,9 +410,9 @@ def main():
                 logger.warning(f"No stories were fetched for niche: {args.niche}")
                 return False
                 
-            # Save stories with niche-specific filename
-            niche_filename = f"{args.niche}_stories.json"
-            fetcher.save_stories_to_file(stories, niche_filename)
+            # Save stories with niche-specific filename (pass raw niche name so
+            # save_stories_to_file constructs the filename consistently)
+            fetcher.save_stories_to_file(stories, args.niche)
         else:
             if not args.subreddit:
                 logger.error("Subreddit is required when niche is not provided")
@@ -435,17 +435,17 @@ def main():
             else:
                 fetcher.save_stories_to_file(stories)
         
-        logger.info(f"Successfully processed {len(stories)} stories from r/{args.subreddit}")
+        source = args.niche if args.niche else args.subreddit
+        logger.info(f"Successfully processed {len(stories)} stories from {source}")
         
         # Display summary
-        print(f"\nFetched {len(stories)} stories from r/{args.subreddit}")
+        print(f"\nFetched {len(stories)} stories from {source}")
         for i, story in enumerate(stories[:5], 1):
             print(f"{i}. {story['title'][:60]}{'...' if len(story['title']) > 60 else ''}")
             print(f"   Score: {story['score']}, Comments: {story['num_comments']}")
         
         if len(stories) > 5:
             print(f"... and {len(stories) - 5} more stories")
-            
     except Exception as e:
         logger.error(f"Script failed: {str(e)}")
         return False

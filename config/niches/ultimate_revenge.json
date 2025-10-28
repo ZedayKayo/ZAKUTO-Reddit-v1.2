@@ -3,13 +3,17 @@
     "description": "Stories of calculated and satisfying revenge",
     "video_formats": ["video", "short"],
     "media": {
-        "voices": [
-            "bm_george", "bm_daniel",
-            "am_michael", "am_adam",
-            "am_liam"
-        ],
+        "voices": {
+            "male": [
+                "bm_daniel",
+                "am_liam"
+            ],
+            "female": [
+                "af_jessica", "bf_isabella"
+            ]
+        },
         "voice_config": {
-            "speed": 1.1,
+            "speed": 1.2,
             "pitch": 1.0,
             "volume": 1.2
         },

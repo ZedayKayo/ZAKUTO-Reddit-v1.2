@@ -3,9 +3,16 @@
     "description": "Honesty First Stories about love and emotional stuff",
     "video_formats": ["short", "splitShort"],
     "media": {
-        "voices": [
-            "af_bella", "af_heart", "af_river", "af_sarah"
-        ],
+        "voices": {
+            "male": [
+                "am_james", "am_matthew", 
+                "am_michael", "am_thomas"
+            ],
+            "female": [
+                "af_bella", "af_heart",
+                "af_river", "af_sarah"
+            ]
+        },
         "voice_config": {
             "speed": 1.2,
             "pitch": 1,

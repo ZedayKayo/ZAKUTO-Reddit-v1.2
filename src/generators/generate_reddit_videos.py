@@ -500,18 +500,28 @@ def process_story(niche_name: str, story: dict, format_name: str, story_index: i
                 
                 # Upload the video
                 upload_info = upload_video(service, video_path, metadata)
-                print("✅ Video uploaded to YouTube successfully!")
                 
                 # Update video information for Discord notification
-                video_url = f"https://youtube.com/watch?v={upload_info.get('video_id', '')}"
-                visibility = upload_info.get('privacy_status', 'private')
-                channel_id = upload_info.get('channel_id', '')
+                if isinstance(upload_info, dict) and upload_info.get('video_id'):
+                    print("✅ Video uploaded to YouTube successfully!")
+                    video_url = f"https://youtube.com/watch?v={upload_info.get('video_id', '')}"
+                    visibility = upload_info.get('privacy_status', 'private')
+                    channel_id = upload_info.get('channel_id', '')
+                else:
+                    print("❌ Video upload completed but no video ID returned")
+                    video_url = "Upload completed but URL not available"
+                    visibility = "unknown"
+                    channel_id = ""
                 upload_time = datetime.now()
                 
             except Exception as e:
                 print(f"❌ Error uploading to YouTube: {str(e)}")
                 traceback.print_exc()
                 processing_times["Upload Error"] = str(e)
+                video_url = "Upload failed"
+                visibility = "failed"
+                channel_id = ""
+                upload_time = datetime.now()
             finally:
                 processing_times["Upload"] = time.time() - upload_start
         

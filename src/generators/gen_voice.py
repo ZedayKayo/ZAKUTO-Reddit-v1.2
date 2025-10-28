@@ -195,19 +195,58 @@ print("ONNX Runtime providers detected:", get_onnx_providers())
 # -------------------------
 available_voices = list(kokoro.voices.keys())
 
-def get_voice_for_niche(niche_name: str, niche_loader: NicheLoader) -> Optional[str]:
-    """Get a voice from the niche's preferred voices, or None for random selection."""
+def get_voice_for_niche(niche_name: str, niche_loader: NicheLoader, gender: str = None) -> Optional[str]:
+    """
+    Get a voice from the niche's preferred voices, optionally filtered by gender.
+    
+    Args:
+        niche_name: Name of the niche configuration
+        niche_loader: NicheLoader instance
+        gender: 'male' or 'female' to select from gender-specific voices
+        
+    Returns:
+        Voice ID string or None if no valid voice found
+    """
     if niche_loader:
         config = niche_loader.get_niche(niche_name)
         print(f"\nLoaded niche config: {config}")
         if config and 'media' in config and 'voices' in config['media']:
             voices = config['media']['voices']
             print(f"Found voices in niche config: {voices}")
-            # Filter to only available voices
-            valid_voices = [v for v in voices if v in available_voices]
-            if valid_voices:
-                selected = random.choice(valid_voices)
-                print(f"Selected voice from niche voices: {selected}")
+            
+            # Handle gender-specific voice configuration
+            if isinstance(voices, dict) and ('male' in voices or 'female' in voices):
+                valid_voices = []
+                
+                # Get appropriate voice list based on gender
+                if gender and gender in voices:
+                    # Filter gender-specific voices
+                    gender_voices = voices[gender]
+                    valid_voices = [v for v in gender_voices if v in available_voices]
+                    print(f"Found {len(valid_voices)} valid {gender} voices")
+                
+                # If no valid gender-specific voices, use all available voices
+                if not valid_voices:
+                    all_voices = []
+                    if 'male' in voices:
+                        all_voices.extend(voices['male'])
+                    if 'female' in voices:
+                        all_voices.extend(voices['female'])
+                    valid_voices = [v for v in all_voices if v in available_voices]
+                    print(f"Using all available voices: {len(valid_voices)} voices")
+                
+                if valid_voices:
+                    selected = random.choice(valid_voices)
+                    print(f"Selected voice: {selected}")
+                    return selected
+            
+            # Fallback for old format where voices is a list
+            elif isinstance(voices, list):
+                valid_voices = [v for v in voices if v in available_voices]
+                if valid_voices:
+                    selected = random.choice(valid_voices)
+                    print(f"Selected voice from legacy format: {selected}")
+                    return selected
                 return selected
             print(f"Warning: No configured voices available for niche '{niche_name}'. Using random voice.")
     return None
@@ -324,7 +363,8 @@ def load_voice_config(niche_name: str = None) -> dict:
 def generate_voice_for_content(
     text: str,
     voice: str = None,
-    niche_name: str = None
+    niche_name: str = None,
+    gender: str = None
 ) -> Tuple[str, float]:
     """
     Generates a single .wav file for the entire content using Kokoro TTS.
@@ -333,6 +373,7 @@ def generate_voice_for_content(
         text: The full text to convert to speech
         voice: The voice to use (will be randomly selected if None)
         niche_name: Niche name for voice configuration
+        gender: The gender of the narrator/protagonist ('male' or 'female')
     
     Returns:
         Tuple of (output_path, duration)
@@ -346,8 +387,17 @@ def generate_voice_for_content(
 
     print("Starting voice generation...")
     if voice is None:
-        voice = random.choice(available_voices)
-        print(f"No voice specified, randomly selected: {voice}")
+        if niche_name and gender:
+            # Try to get gender-specific voice from niche config
+            niche_loader = NicheLoader()
+            voice = get_voice_for_niche(niche_name, niche_loader, gender)
+            if voice:
+                print(f"Selected {gender} voice from niche config: {voice}")
+        
+        # Fallback to random selection if no voice found
+        if voice is None:
+            voice = random.choice(available_voices)
+            print(f"No specific voice found, randomly selected: {voice}")
 
     if voice not in kokoro.voices:
         raise ValueError(f"Voice '{voice}' not found. Available voices: {list(kokoro.voices.keys())}")
@@ -721,6 +771,19 @@ def main():
     # Clear previously generated scene files to avoid mismatches
     clear_voice_output_dir()
     
+    # Get gender from generated content if available
+    gender = None
+    content_json = os.path.join(STORY_OUTPUT_DIR, "generated_content.json")
+    if os.path.exists(content_json):
+        try:
+            with open(content_json, 'r', encoding='utf-8') as f:
+                content_data = json.load(f)
+                gender = content_data.get('gender')
+                if gender:
+                    print(f"\nDetected story gender: {gender}")
+        except Exception as e:
+            print(f"Warning: Could not read gender from content: {e}")
+    
     # Generate single voice file for entire content
     print(f"\nGenerating voice for full content...")
     print(f"Text: {text[:100]}...")
@@ -731,7 +794,7 @@ def main():
         f.write(text)
     print(f"Processed text saved to {text_output}")
     
-    output_path, duration = generate_voice_for_content(text, voice, args.auto)
+    output_path, duration = generate_voice_for_content(text, voice, args.auto, gender)
     print(f"Saved to: {output_path}")
     print(f"Duration: {duration:.2f} seconds")
     

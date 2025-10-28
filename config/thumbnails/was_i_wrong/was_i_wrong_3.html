@@ -13,18 +13,6 @@
             font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
         }
         
-        /* Dynamic font size calculation */
-        .dynamic-text {
-            font-size: var(--dynamic-font-size, 48px); /* Default size if calculation fails */
-            line-height: 1.2;
-            transition: font-size 0.3s ease;
-            max-width: 90%;
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        
         body {
             width: 1280px;
             height: 720px;
@@ -272,43 +260,7 @@
                 
                 <div class="post-content">
                     <p class="post-text">
-                        <span class="main-quote dynamic-text" id="dynamic-title">{{ title }}</span>
-                        <script>
-                            function adjustFontSize() {
-                                const title = document.getElementById('dynamic-title');
-                                const container = title.parentElement;
-                                const maxWidth = container.offsetWidth * 0.9;
-                                const maxHeight = container.offsetHeight * 0.6;
-                                
-                                let fontSize = 48; // Starting font size
-                                title.style.fontSize = `${fontSize}px`;
-                                
-                                // Adjust based on length of text
-                                const textLength = title.textContent.length;
-                                if (textLength > 100) {
-                                    fontSize = Math.max(28, 48 - (textLength - 100) * 0.2);
-                                } else if (textLength < 50) {
-                                    fontSize = Math.min(72, 48 + (50 - textLength) * 0.5);
-                                }
-                                
-                                // Fine-tune based on container size
-                                while (
-                                    (title.offsetWidth > maxWidth || title.offsetHeight > maxHeight) 
-                                    && fontSize > 24
-                                ) {
-                                    fontSize -= 2;
-                                    title.style.fontSize = `${fontSize}px`;
-                                }
-                                
-                                // Set the final calculated size
-                                title.style.setProperty('--dynamic-font-size', `${fontSize}px`);
-                            }
-                            
-                            // Run after content is loaded
-                            window.addEventListener('load', adjustFontSize);
-                            // Also run after a short delay to ensure custom fonts are loaded
-                            setTimeout(adjustFontSize, 100);
-                        </script>
+                        <span class="main-quote">{{ title }}</span>
                     </p>
                     <div class="post-engagement">
                         <div class="reactions">
