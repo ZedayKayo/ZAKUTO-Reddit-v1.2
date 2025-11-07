@@ -18,6 +18,12 @@ ENV/
 .DS_Store
 Thumbs.db
 
+# Test files
+**/test_*.py
+**/test/
+**/tests/
+**/TestThumbnail.tsx
+
 # Logs
 *.log
 
