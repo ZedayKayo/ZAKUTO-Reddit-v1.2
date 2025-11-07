@@ -13,7 +13,7 @@
             ]
         },
         "voice_config": {
-            "speed": 1.2,
+            "speed": 1.1,
             "pitch": 1.0,
             "volume": 1.2
         },
@@ -32,14 +32,14 @@
     },
     "style_config": {
         "regularText": {
-            "fontFamily": "Creepster",
-            "fontSize": "6.5rem",
+            "wordsToDisplay": 1,
+            "fontFamily": "RubikWetPaint",
+            "fontSize": "7.1rem",
             "baseColor": "#FFFFFF",
-            "highlightColor": "#8B0000",
+            "highlightColor": "#AF1A00FF",
             "strokeWidth": "4px",
             "baseStrokeColor": "#1A1A1A",
             "highlightStrokeColor": "#2C0000",
-            "wordsToDisplay": 2,
             "textTransform": "uppercase",
             "letterSpacing": "-0.02em",
             "textShadow": "5px 5px 0px #000000, 0 0 30px rgba(0,0,0,0.9)"

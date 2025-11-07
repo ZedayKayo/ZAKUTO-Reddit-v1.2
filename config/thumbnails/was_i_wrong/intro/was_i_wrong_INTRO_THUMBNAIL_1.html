@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Was I Wrong - Intro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Roboto:wght@700&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+    }
+    /* Main container */
+    .card {
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 60px;
+      box-sizing: border-box;
+      position: relative;
+      overflow: hidden;
+      font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      background: linear-gradient(135deg, #000000, #1a1a1a);
+    }
+
+    .quote {
+      max-width: 90%;
+      position: relative;
+    }
+
+    .quote p {
+      margin: 0;
+      font-weight: 800;
+      font-size: clamp(48px, 6vw, 82px);
+      line-height: 1.2;
+      text-align: left;
+      letter-spacing: -0.02em;
+      word-wrap: break-word;
+      hyphens: auto;
+      color: #ffffff;
+      text-shadow: 
+        2px 2px 8px rgba(0,0,0,0.5),
+        0 0 30px rgba(255,255,255,0.1);
+    }
+
+    @media (max-width: 700px) {
+      .card { 
+        padding: 40px;
+      }
+      .quote p {
+        font-size: clamp(36px, 5vw, 64px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="quote">
+      <p id="postText">{{ title }}</p>
+    </div>
+  </div>
+</body>
+</html>

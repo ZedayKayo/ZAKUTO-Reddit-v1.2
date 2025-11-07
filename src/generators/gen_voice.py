@@ -9,8 +9,9 @@ import re
 import sys
 import json
 import argparse
+from datetime import datetime
 from pathlib import Path
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Dict
 
 # Add src directory to Python path
 src_dir = str(Path(__file__).resolve().parent.parent)
@@ -18,7 +19,7 @@ if src_dir not in sys.path:
     sys.path.append(src_dir)
 
 from utils.logger_config import setup_logger
-from utils.paths import VOICE_OUTPUT_DIR
+from utils.paths import VOICE_OUTPUT_DIR, STORY_OUTPUT_DIR
 
 # Set up logger
 logger = setup_logger(__name__)
@@ -89,6 +90,33 @@ def generate_voice(content: str, title: str, voice_options: List[str], voice_con
         # Save the final audio file
         sf.write(output_path, final_audio, kokoro.sample_rate)
         logger.info(f"Voice generation complete: {output_path}")
+
+        # Load gender from content file
+        content_file = os.path.join(STORY_OUTPUT_DIR, "generated_content.json")
+        gender = None
+        try:
+            if os.path.exists(content_file):
+                with open(content_file, 'r', encoding='utf-8') as f:
+                    content_data = json.load(f)
+                    gender = content_data.get('gender')
+        except Exception as e:
+            logger.warning(f"Could not load gender from content: {e}")
+
+        # Save voice metadata
+        metadata_path = os.path.join(VOICE_OUTPUT_DIR, "voice_metadata.json")
+        voice_metadata = {
+            "voice_id": voice_id,
+            "gender": gender,
+            "timestamp": datetime.now().isoformat(),
+            "config": voice_config
+        }
+        try:
+            os.makedirs(os.path.dirname(metadata_path), exist_ok=True)
+            with open(metadata_path, 'w', encoding='utf-8') as f:
+                json.dump(voice_metadata, f, indent=2)
+            logger.info(f"Voice metadata saved: {metadata_path}")
+        except Exception as e:
+            logger.warning(f"Could not save voice metadata: {e}")
         
         return output_path
         
@@ -207,6 +235,9 @@ def get_voice_for_niche(niche_name: str, niche_loader: NicheLoader, gender: str 
     Returns:
         Voice ID string or None if no valid voice found
     """
+    print(f"\nSelecting voice for niche: {niche_name}")
+    if not gender:
+        print("No gender specified, will attempt to load from content")
     if niche_loader:
         config = niche_loader.get_niche(niche_name)
         print(f"\nLoaded niche config: {config}")
@@ -219,21 +250,25 @@ def get_voice_for_niche(niche_name: str, niche_loader: NicheLoader, gender: str 
                 valid_voices = []
                 
                 # Get appropriate voice list based on gender
-                if gender and gender in voices:
+                if gender and gender.lower() in voices:
                     # Filter gender-specific voices
-                    gender_voices = voices[gender]
+                    gender_voices = voices[gender.lower()]
                     valid_voices = [v for v in gender_voices if v in available_voices]
-                    print(f"Found {len(valid_voices)} valid {gender} voices")
+                    print(f"Using gender-specific voices for {gender}")
+                    print(f"Available {gender} voices: {gender_voices}")
+                    print(f"Valid {gender} voices: {valid_voices}")
                 
                 # If no valid gender-specific voices, use all available voices
                 if not valid_voices:
+                    print("No valid gender-specific voices found, falling back to all voices")
                     all_voices = []
                     if 'male' in voices:
                         all_voices.extend(voices['male'])
                     if 'female' in voices:
                         all_voices.extend(voices['female'])
                     valid_voices = [v for v in all_voices if v in available_voices]
-                    print(f"Using all available voices: {len(valid_voices)} voices")
+                    print(f"Combined available voices: {all_voices}")
+                    print(f"Valid voices: {valid_voices}")
                 
                 if valid_voices:
                     selected = random.choice(valid_voices)
@@ -380,6 +415,16 @@ def generate_voice_for_content(
     """
     # Load voice configuration from niche
     voice_config = load_voice_config(niche_name)
+    
+    # Try to load gender from generated content if not provided
+    if gender is None and os.path.exists(os.path.join(VOICE_OUTPUT_DIR, "..", "content", "generated_content.json")):
+        try:
+            with open(os.path.join(VOICE_OUTPUT_DIR, "..", "content", "generated_content.json"), 'r', encoding='utf-8') as f:
+                content_data = json.load(f)
+                gender = content_data.get('gender', None)
+                print(f"Loaded gender from content: {gender}")
+        except Exception as e:
+            print(f"Warning: Could not load gender from content file: {e}")
     
     # Create single output filename
     output_filename = "generated_voice.wav"
@@ -753,13 +798,52 @@ def main():
         print("Empty text provided")
         return
 
-    # Choose voice
+    # Get gender from generated content if available
+    gender = None
+    content_json = os.path.join(STORY_OUTPUT_DIR, "generated_content.json")
+    if os.path.exists(content_json):
+        try:
+            with open(content_json, 'r', encoding='utf-8') as f:
+                content_data = json.load(f)
+                gender = content_data.get('gender')
+                if gender:
+                    print(f"\nDetected story gender: {gender}")
+        except Exception as e:
+            print(f"Warning: Could not read gender from content: {e}")
+
+    # Choose voice based on gender and niche configuration
     voice = args.voice
-    if args.auto:
-        # In auto mode, try to get voice from niche config
-        voice = get_voice_for_niche(args.auto, niche_loader)
-    elif not voice or voice == "random":
-        voice = None  # generate_voice will handle random selection
+    # Choose voice based on niche and gender
+    voice = None
+    niche_name = args.niche or args.auto
+    
+    if niche_name:
+        # Load niche configuration
+        config = niche_loader.get_niche(niche_name)
+        if config and 'media' in config and 'voices' in config['media']:
+            voices = config['media']['voices']
+            
+            # Select voice based on gender
+            if gender and gender.lower() in voices:
+                gender_voices = voices[gender.lower()]
+                valid_voices = [v for v in gender_voices if v in available_voices]
+                if valid_voices:
+                    voice = random.choice(valid_voices)
+                    print(f"\nSelected {gender} voice for {gender} narrator: {voice}")
+            
+            # Fallback to all voices if no gender-specific voice found
+            if not voice:
+                all_voices = []
+                for gender_list in voices.values():
+                    all_voices.extend([v for v in gender_list if v in available_voices])
+                if all_voices:
+                    voice = random.choice(all_voices)
+                    print(f"\nNo gender-specific voice found, using random voice: {voice}")
+    
+    # Final fallback to random available voice
+    if not voice:
+        voice = random.choice(available_voices)
+        print(f"\nUsing random voice from all available: {voice}")
 
     # Determine output file
     if base_filename:

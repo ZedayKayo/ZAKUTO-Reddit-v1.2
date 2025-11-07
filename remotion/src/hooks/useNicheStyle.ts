@@ -25,6 +25,9 @@ interface HighlightedWordStyle {
   textDecoration?: string;
   transform?: string;
   scale?: number;
+  padding?: string;
+  lineHeight?: string;
+  borderRadius?: string;
 }
 
 interface StyleConfig {

@@ -87,7 +87,7 @@ export const WordByWord: React.FC<WordByWordProps> = ({
               style={{
                 fontSize: regularText.fontSize,
                 fontWeight: 'bold',
-                padding: '0.3em',
+                padding: isActive ? highlightedWord.padding || '0.3em' : '0.3em',
                 minWidth: 'max-content',
                 color: isActive ? regularText.highlightColor : regularText.baseColor,
                 backgroundColor: isActive && highlightedWord.backgroundColor ? highlightedWord.backgroundColor : 'transparent',
@@ -97,7 +97,10 @@ export const WordByWord: React.FC<WordByWordProps> = ({
                 WebkitTextStroke: `${regularText.strokeWidth} ${isActive ? regularText.highlightStrokeColor : regularText.baseStrokeColor}`,
                 textShadow: isActive ? highlightedWord.textShadow : '4px 4px 8px rgba(0,0,0,0.9), -2px -2px 4px rgba(0,0,0,0.7), 2px 2px 0px #000000, -2px -2px 0px #000000, 2px -2px 0px #000000, -2px 2px 0px #000000',
                 transform: isActive && highlightedWord.scale ? `scale(${highlightedWord.scale})` : 'none',
-                transition: 'transform 0.2s ease-in-out'
+                transition: 'all 0.2s ease-in-out',
+                lineHeight: isActive ? highlightedWord.lineHeight || '1.1em' : 'normal',
+                borderRadius: isActive ? highlightedWord.borderRadius || '0' : '0',
+                animation: isActive ? highlightedWord.animation : 'none'
               }}>
               {word.word}
               {isActive && highlightedWord.drippingGif && (
@@ -133,10 +136,19 @@ export const WordByWord: React.FC<WordByWordProps> = ({
               )}
               <style>
                 {`
-                  @keyframes drip {
-                    0% { text-shadow: 0 0 10px rgba(255, 0, 0, 0.8); }
-                    50% { text-shadow: 0 0 20px rgba(139, 0, 0, 0.6); }
-                    100% { text-shadow: 0 0 10px rgba(255, 0, 0, 0.8); }
+                  @keyframes vengeanceGlow {
+                    0% { 
+                      text-shadow: 3px 3px 6px rgba(51,0,0,0.9), -2px -2px 4px rgba(51,0,0,0.8), 0 0 25px rgba(255,68,68,0.8), 0 0 40px rgba(255,68,68,0.5);
+                      transform: scale(${highlightedWord.scale || 1.15});
+                    }
+                    50% { 
+                      text-shadow: 4px 4px 8px rgba(51,0,0,1), -3px -3px 6px rgba(51,0,0,0.9), 0 0 35px rgba(255,68,68,0.9), 0 0 50px rgba(255,68,68,0.7);
+                      transform: scale(${(highlightedWord.scale || 1.15) * 1.05});
+                    }
+                    100% { 
+                      text-shadow: 3px 3px 6px rgba(51,0,0,0.9), -2px -2px 4px rgba(51,0,0,0.8), 0 0 25px rgba(255,68,68,0.8), 0 0 40px rgba(255,68,68,0.5);
+                      transform: scale(${highlightedWord.scale || 1.15});
+                    }
                   }
                 `}
               </style>

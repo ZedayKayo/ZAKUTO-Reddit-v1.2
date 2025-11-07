@@ -7,16 +7,21 @@ interface ThumbnailOverlayProps {
   fps: number;
   isSplitLayout?: boolean; // New prop to identify split layout
   nicheName?: string; // Optional niche name to select appropriate thumbnail
+  isIntro?: boolean; // Whether this is used in the intro section
 }
 
 export const ThumbnailOverlay: React.FC<ThumbnailOverlayProps> = ({
-  thumbnailPath = "generatedThumbnail/generated_thumbnail.png",
   duration,
   fps,
-  isSplitLayout = false
+  isSplitLayout = false,
+  isIntro = false,
+  thumbnailPath = undefined
 }) => {
   const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
+  const { height } = useVideoConfig();
+
+  // Calculate the actual thumbnail path based on isIntro
+  const actualThumbnailPath = thumbnailPath ?? `generatedThumbnail/generated_${isIntro ? 'intro_' : ''}thumbnail.png`;
 
   // Always render the thumbnail
 
@@ -71,7 +76,7 @@ export const ThumbnailOverlay: React.FC<ThumbnailOverlayProps> = ({
       }}
     >
       <Img
-        src={staticFile(thumbnailPath)}
+        src={staticFile(actualThumbnailPath)}
         style={{
           width: '100%', // Fill the entire container (which is 90% of video width)
           height: 'auto',

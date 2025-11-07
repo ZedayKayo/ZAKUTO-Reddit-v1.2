@@ -14,7 +14,7 @@
             ]
         },
         "voice_config": {
-            "speed": 1.2,
+            "speed": 1.1,
             "pitch": 1,
             "volume": 1.2
         },
@@ -33,14 +33,14 @@
     },
     "style_config": {
         "regularText": {
+            "wordsToDisplay": 1,
             "fontFamily": "FredokaOne",
             "fontSize": "6.5rem",
             "baseColor": "#FFFFFF",
             "highlightColor": "#FF1744",
             "strokeWidth": "2px",
             "baseStrokeColor": "#000000",
-            "highlightStrokeColor": "#FFFFFF",
-            "wordsToDisplay": 1
+            "highlightStrokeColor": "#FFFFFF"
         },
         "highlightedWord": {
             "backgroundColor": "rgba(255, 23, 68, 0.1)",

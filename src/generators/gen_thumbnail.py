@@ -36,8 +36,13 @@ def ensure_directories():
     """Ensure all required directories exist."""
     os.makedirs(THUMBNAIL_OUTPUT_DIR, exist_ok=True)
 
-def get_content_data() -> Dict[str, Any]:
-    """Extract key information from generated content for thumbnail."""
+def get_content_data(is_intro: bool = False) -> Dict[str, Any]:
+    """
+    Extract key information from generated content for thumbnail.
+    
+    Args:
+        is_intro (bool): If True, don't truncate text for intro thumbnails
+    """
     try:
         content_data = load_generated_content(STORY_OUTPUT_DIR)
         
@@ -46,30 +51,34 @@ def get_content_data() -> Dict[str, Any]:
         if content_data['intro'] and content_data['intro'].strip():
             intro = content_data['intro'].strip()
             
-            # Check intro length and adjust if needed
-            if len(intro) < 20:
-                logger.warning(f"Intro too short ({len(intro)} chars), extending from content")
-                # Try to extend with content
-                content_words = content_data['content'].split()
-                current_words = intro.split()
-                while len(' '.join(current_words)) < 20 and content_words:
-                    current_words.append(content_words.pop(0))
-                title = ' '.join(current_words)
-            elif len(intro) > 68:
-                logger.warning(f"Intro too long ({len(intro)} chars), truncating")
-                # Try to truncate at a word boundary
-                words = intro.split()
-                current = []
-                for word in words:
-                    if len(' '.join(current + [word])) <= 68:
-                        current.append(word)
-                    else:
-                        break
-                title = ' '.join(current)
-                if not title.endswith(('?', '!', '.')):
-                    title += '...'
-            else:
+            # For intro thumbnails, don't truncate the text
+            if is_intro:
                 title = intro
+            else:
+                # Check intro length and adjust if needed for regular thumbnails
+                if len(intro) < 20:
+                    logger.warning(f"Intro too short ({len(intro)} chars), extending from content")
+                    # Try to extend with content
+                    content_words = content_data['content'].split()
+                    current_words = intro.split()
+                    while len(' '.join(current_words)) < 20 and content_words:
+                        current_words.append(content_words.pop(0))
+                    title = ' '.join(current_words)
+                elif len(intro) > 200:  # Only truncate if extremely long
+                    logger.warning(f"Intro extremely long ({len(intro)} chars), truncating")
+                    # Try to truncate at a sentence boundary first
+                    sentences = intro.split('.')
+                    title = ''
+                    for sentence in sentences:
+                        if len(title + sentence) <= 200:
+                            title += sentence + '.'
+                        else:
+                            break
+                    title = title.strip()
+                    if not title.endswith(('?', '!', '.')):
+                        title += '...'
+                else:
+                    title = intro
                 
             content = content_data['content']
         else:
@@ -177,15 +186,50 @@ def get_profile_picture(niche_name: str) -> str:
     # Return better default avatar
     return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23ff1493'/%3E%3Ctext x='50' y='60' text-anchor='middle' font-family='Arial' font-size='40' fill='white'%3EH%3C/text%3E%3C/svg%3E"
 
-def create_html_template(niche_name: str) -> str:
-    """Load HTML template for thumbnail based on niche."""
+def create_html_template(niche_name: str, is_intro: bool = False) -> str:
+    """
+    Load HTML template for thumbnail based on niche.
     
-    # Get content data
-    content_data = get_content_data()
+    Args:
+        niche_name (str): Name of the niche to generate thumbnail for
+        is_intro (bool): Whether this is for the intro section
+    """
+    
+    # Get content data - don't truncate for intro thumbnails
+    content_data = get_content_data(is_intro=is_intro)
     profile_pic = get_profile_picture(niche_name)
     
-    # Get random thumbnail template for this niche
-    template_path = get_random_thumbnail_template(niche_name)
+    # Get specific thumbnail template for this niche and type
+    base_dir = Path(PROJECT_ROOT) / 'config' / 'thumbnails' / niche_name
+    template_path = None
+    
+    if is_intro:
+        # For intro thumbnails, look in the intro/ subdirectory
+        thumbnails_dir = base_dir / 'intro'
+        pattern = f"{niche_name}_INTRO_THUMBNAIL*.html"
+    else:
+        thumbnails_dir = base_dir
+        pattern = "*.html"
+        # Exclude intro thumbnails from regular thumbnail selection
+        exclude_pattern = "*_INTRO_THUMBNAIL*.html"
+    
+    if thumbnails_dir.exists():
+        logger.info(f"Looking for {'intro' if is_intro else 'regular'} templates in: {thumbnails_dir}")
+        logger.info(f"Using pattern: {pattern}")
+        
+        templates = list(thumbnails_dir.glob(pattern))
+        
+        # For regular thumbnails, exclude intro thumbnails
+        if not is_intro and templates:
+            exclude_files = set(thumbnails_dir.glob(exclude_pattern))
+            templates = [f for f in templates if f not in exclude_files]
+        
+        if templates:
+            logger.info(f"Found templates: {[f.name for f in templates]}")
+            template_path = str(random.choice(templates))
+            logger.info(f"Selected template: {Path(template_path).name}")
+        else:
+            logger.warning(f"No {'intro' if is_intro else 'regular'} template found for {niche_name}")
     
     # If no template found, try fallback to default
     if not template_path:
@@ -304,21 +348,41 @@ def html_to_image(html_content: str, output_path: str) -> bool:
             return False
         
         with sync_playwright() as p:
-            # Launch browser
+            # Launch browser with device scale factor for better quality
             browser = p.chromium.launch()
-            page = browser.new_page()
             
-            # Set viewport size for thumbnail (YouTube standard)
-            page.set_viewport_size({"width": 1280, "height": 720})
+            # Create context with higher DPR for better quality
+            context = browser.new_context(
+                viewport={"width": 1280, "height": 720},
+                device_scale_factor=2.0
+            )
+            page = context.new_page()
             
             # Set HTML content
             page.set_content(html_content)
             
-            # Wait for fonts to load
+            # Wait for all fonts and shadows to load
             page.wait_for_timeout(2000)
             
-            # Take screenshot
-            page.screenshot(path=output_path, full_page=True)
+            # Take screenshot with padding to capture shadows
+            # Get the element that has the paper effect
+            page.evaluate("""() => {
+                const post = document.querySelector('.facebook-post');
+                if (post) {
+                    // Add padding to container to ensure shadows are captured
+                    post.style.margin = '40px';
+                    document.body.style.padding = '40px';
+                    // Set transparent background
+                    document.body.style.background = 'transparent';
+                }
+            }""")
+            
+            # Take screenshot of the specific element with transparency
+            element = page.locator('.facebook-post')
+            element.screenshot(
+                path=output_path,
+                omit_background=True  # This ensures transparency
+            )
             
             browser.close()
             logger.info(f"Thumbnail saved to: {output_path}")
@@ -328,23 +392,33 @@ def html_to_image(html_content: str, output_path: str) -> bool:
         logger.error(f"Error converting HTML to image: {e}")
         return False
 
-def generate_thumbnail(niche_name: str, auto: bool = False) -> str:
-    """Generate thumbnail for the given niche."""
-    logger.info(f"Generating thumbnail for niche: {niche_name}")
+def generate_thumbnail(niche_name: str, auto: bool = False, is_intro: bool = False) -> str:
+    """
+    Generate thumbnail for the given niche.
+    
+    Args:
+        niche_name (str): Name of the niche to generate thumbnail for
+        auto (bool): Whether to run in automatic mode
+        is_intro (bool): Whether to generate an intro thumbnail (True) or regular thumbnail (False)
+    """
+    logger.info(f"Generating {'intro' if is_intro else 'regular'} thumbnail for niche: {niche_name}")
     
     ensure_directories()
     
     # Create HTML template
-    html_content = create_html_template(niche_name)
+    html_content = create_html_template(niche_name, is_intro)
+    
+    # Generate appropriate filenames
+    filename_suffix = "intro_thumbnail" if is_intro else "thumbnail"
+    html_path = os.path.join(THUMBNAIL_OUTPUT_DIR, f"generated_{filename_suffix}.html")
+    output_path = os.path.join(THUMBNAIL_OUTPUT_DIR, f"generated_{filename_suffix}.png")
     
     # Save HTML for debugging (optional)
-    html_path = os.path.join(THUMBNAIL_OUTPUT_DIR, "generated_thumbnail.html")
     with open(html_path, 'w', encoding='utf-8') as f:
         f.write(html_content)
     logger.info(f"HTML template saved to: {html_path}")
     
     # Convert to image
-    output_path = os.path.join(THUMBNAIL_OUTPUT_DIR, "generated_thumbnail.png")
     
     success = html_to_image(html_content, output_path)
     
@@ -414,10 +488,14 @@ def main():
         return
     
     try:
-        output_path = generate_thumbnail(niche_name, bool(args.auto))
-        print(f"✅ Thumbnail generated: {output_path}")
+        regular_path = generate_thumbnail(niche_name, bool(args.auto), is_intro=False)
+        if regular_path and regular_path.endswith('.png'):
+            print(f"✅ Regular thumbnail generated: {regular_path}")
+        else:
+            print(f"⚠️ Only regular HTML template generated: {regular_path}")
+            raise Exception("Thumbnail failed to generate completely")
     except Exception as e:
-        logger.error(f"Error generating thumbnail: {e}")
+        logger.error(f"Error generating thumbnail(s): {e}")
         raise
 
 if __name__ == "__main__":

@@ -33,14 +33,14 @@
     },
     "style_config": {
         "regularText": {
+            "wordsToDisplay": 1,
             "fontFamily": "FredokaOne",
             "fontSize": "6.5rem",
             "baseColor": "#FFFFFF",
             "highlightColor": "#FFD700",
             "strokeWidth": "2px",
             "baseStrokeColor": "#000000",
-            "highlightStrokeColor": "#2C2C2C",
-            "wordsToDisplay": 1
+            "highlightStrokeColor": "#2C2C2C"
         },
         "highlightedWord": {
             "backgroundColor": "rgba(255, 215, 0, 0.15)",

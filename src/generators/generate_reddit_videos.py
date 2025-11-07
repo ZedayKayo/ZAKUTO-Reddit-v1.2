@@ -397,6 +397,23 @@ def process_story(niche_name: str, story: dict, format_name: str, story_index: i
         from generators.process_reddit_story import process_reddit_story
         if not process_reddit_story(story_index, niche_name):
             raise Exception("Failed to process Reddit story")
+            
+        # Add format information to content file
+        content_path = os.path.join("remotion", "public", "content", "generated_content.json")
+        try:
+            with open(content_path, 'r', encoding='utf-8') as f:
+                content_data = json.load(f)
+            content_data['format_name'] = format_name
+            content_data['format_display'] = {
+                'video': 'Horizontal (16:9)',
+                'short': 'Vertical (9:16)',
+                'splitShort': 'Split Vertical',
+                'shortStockVideo': 'Vertical Stock Video'
+            }.get(format_name, format_name)
+            with open(content_path, 'w', encoding='utf-8') as f:
+                json.dump(content_data, f, indent=2)
+        except Exception as e:
+            logger.warning(f"Could not save format information: {e}")
         
         # Skip image generation for shortStockVideo format
         if format_name != "shortStockVideo":
@@ -544,16 +561,53 @@ def process_story(niche_name: str, story: dict, format_name: str, story_index: i
             except Exception as e:
                 logger.warning(f"Could not get video duration: {e}")
 
+            # Get all metadata for notification
+            try:
+                # Get voice metadata
+                voice_path = os.path.join("remotion", "public", "generatedVoice", "voice_metadata.json")
+                voice_info = {}
+                if os.path.exists(voice_path):
+                    with open(voice_path, 'r') as f:
+                        voice_info = json.load(f)
+
+                # Get content metadata including Reddit stats
+                content_path = os.path.join("remotion", "public", "content", "generated_content.json")
+                content_info = {}
+                if os.path.exists(content_path):
+                    with open(content_path, 'r') as f:
+                        content_info = json.load(f)
+
+                # Convert processing times from seconds to appropriate units
+                formatted_times = {}
+                for key, value in processing_times.items():
+                    if isinstance(value, (int, float)):
+                        if value < 1:  # Less than a minute
+                            formatted_times[key] = f"{value * 60:.1f} seconds"
+                        else:
+                            formatted_times[key] = f"{value:.1f} minutes"
+                    else:
+                        formatted_times[key] = str(value)
+
+            except Exception as e:
+                logger.warning(f"Could not load metadata: {e}")
+
             notifier.send_video_completion_notification(
                 title=story['title'],
                 channel_name=niche_name.replace('_', ' ').title(),
-                processing_times=processing_times,
+                processing_times=formatted_times,
                 upload_time=upload_time or datetime.now(),
                 visibility=visibility,
                 video_url=video_url or "Video not uploaded",
                 niche=niche_name,
                 total_duration=total_duration,
-                video_duration=video_duration
+                video_duration=video_duration,
+                voice_info=voice_info,
+                reddit_info={
+                    'subreddit': story.get('subreddit', 'Unknown'),
+                    'score': story.get('score', 0),
+                    'num_comments': story.get('num_comments', 0)
+                },
+                content_info=content_info
             )
         except Exception as e:
             logger.error(f"Failed to send Discord notification: {str(e)}")

@@ -34,13 +34,16 @@ class DiscordNotifier:
     def format_video_info(self, 
                          title: str,
                          channel_name: str,
-                         processing_times: Dict[str, float],
+                         processing_times: Dict[str, str],
                          upload_time: datetime,
                          visibility: str,
                          video_url: str,
                          niche: str,
                          total_duration: float,
-                         video_duration: str = None) -> str:
+                         video_duration: str = None,
+                         voice_info: Dict = None,
+                         reddit_info: Dict = None,
+                         content_info: Dict = None) -> str:
         """Format video information into a nice Discord message."""
         import socket
         import requests
@@ -56,6 +59,27 @@ class DiscordNotifier:
         # Calculate total duration
         total_time = self.format_duration(total_duration)
         
+        # Get Reddit stats from provided info
+        subreddit = reddit_info.get('subreddit', 'Unknown')
+        upvotes = reddit_info.get('score', 0)
+        comments = reddit_info.get('num_comments', 0)
+        
+        # Get voice details
+        narrator_gender = voice_info.get('gender', 'Unknown')
+        voice_used = voice_info.get('voice_id', 'Unknown')
+
+        # Get voice information
+        voice_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 
+                                "..", "remotion", "public", "generatedVoice", "voice_metadata.json")
+        voice_name = "Unknown"
+        try:
+            if os.path.exists(voice_path):
+                with open(voice_path, 'r', encoding='utf-8') as f:
+                    voice_data = json.load(f)
+                    voice_name = voice_data.get('voice_id', 'Unknown')
+        except Exception as e:
+            logger.warning(f"Could not load voice info: {e}")
+
         # Format processing times
         process_times = []
         for stage, time in processing_times.items():
@@ -67,19 +91,55 @@ class DiscordNotifier:
         process_times = "\n".join(process_times)
 
         # Create message with emoji and formatting
+        # Get video format info
+        video_format = "Unknown"
+        if content_info and 'format_name' in content_info:
+            format_map = {
+                'video': 'Horizontal (16:9)',
+                'short': 'Vertical (9:16)',
+                'splitShort': 'Split Vertical',
+                'shortStockVideo': 'Vertical Stock Video'
+            }
+            video_format = format_map.get(content_info.get('format_name'), content_info.get('format_name'))
+
+        # Get all metadata
+        voice_info = voice_info or {}
+        reddit_info = reddit_info or {}
+        content_info = content_info or {}
+        
+        # Format video info
+        video_format = content_info.get('format_name', 'Unknown')
+        format_map = {
+            'video': 'Horizontal (16:9)',
+            'short': 'Vertical (9:16)',
+            'splitShort': 'Split Vertical',
+            'shortStockVideo': 'Vertical Stock Video'
+        }
+        display_format = format_map.get(video_format, video_format)
+
         message = f"""
-🎥 **New Video Published!**
+🎬 **New Video Published!**
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 📺 **Channel:** {channel_name}
 🎯 **Niche:** {niche}
 📝 **Title:** {title}
-⌛ **Video Length:** {video_duration or 'Unknown'}
+📐 **Format:** {display_format}
+⌛ **Length:** {video_duration or 'Unknown'}
 
-⏱️ **Processing Times:**
+📊 **Reddit Stats:**
+📱 Subreddit: r/{reddit_info.get('subreddit', 'Unknown')}
+⬆️ Upvotes: {reddit_info.get('score', 0):,}
+💬 Comments: {reddit_info.get('num_comments', 0):,}
+
+🎙️ **Voice Details:**
+👤 Narrator Gender: {voice_info.get('gender', 'Unknown')}
+🗣️ Voice Used: {voice_info.get('voice_id', 'Unknown')}
+
+⚙️ **Processing Times:**
 {process_times}
-📊 **Total Processing Time:** {total_time}
+📊 **Total Processing:** {total_time}
 
-🕒 **Upload Details:**
+📤 **Upload Details:**
 📅 Date: {upload_time.strftime('%Y-%m-%d %H:%M:%S')}
 👁️ Visibility: {visibility}
 🖥️ Machine: {hostname}
@@ -100,7 +160,10 @@ class DiscordNotifier:
                                         video_url: str,
                                         niche: str,
                                         total_duration: float,
-                                        video_duration: str = None):
+                                        video_duration: str = None,
+                                        voice_info: dict = None,
+                                        reddit_info: dict = None,
+                                        content_info: dict = None):
         """Send a formatted notification about video completion to Discord."""
         try:
             message = self.format_video_info(
@@ -112,7 +175,10 @@ class DiscordNotifier:
                 video_url=video_url,
                 niche=niche,
                 total_duration=total_duration,
-                video_duration=video_duration
+                video_duration=video_duration,
+                voice_info=voice_info,
+                reddit_info=reddit_info,
+                content_info=content_info
             )
 
             payload = {

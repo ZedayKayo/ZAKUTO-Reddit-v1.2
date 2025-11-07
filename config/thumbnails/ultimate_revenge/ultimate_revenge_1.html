@@ -3,19 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YouTube Thumbnail</title>
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Anton&family=Montserrat:wght@700;900&display=swap" rel="stylesheet">
+    <title>Ultimate Revenge Thumbnail</title>
+    <link href="https://fonts.googleapis.com/css2?family=FredokaOne:wght@400&family=Roboto:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Potta+One&family=Rubik+Wet+Paint&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            font-family: "Bangers", system-ui;
+            font-weight: 400;
+            font-style: normal;
         }
         
         body {
             width: 1280px;
             height: 720px;
-            background: radial-gradient(circle at 30% 40%, #FF1744 0%, #000000 100%);
+            background: transparent;
             position: relative;
             overflow: hidden;
             margin: 0;
@@ -28,223 +34,315 @@
             position: relative;
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            padding: 60px 80px;
+            justify-content: center;
+            padding: 0;
         }
         
-        .face-container {
+        .content-wrapper {
             position: relative;
-            width: 500px;
-            height: 500px;
             z-index: 2;
-        }
-        
-        .split-face {
+            text-align: center;
             width: 100%;
             height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Dark Crime Post Styles */
+        .facebook-post {
+            background: #f5f5f5;
+            padding: min(15px, 2vh);
+            margin: 40px;
+            width: 1200px;
+            height: 660px;
             position: relative;
-            font-size: 420px;
-            line-height: 500px;
-            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            filter: drop-shadow(0 0 10px rgba(0,0,0,0.5));
+            clip-path: polygon(
+                0% 2%,   3% 0%,   7% 3%,   10% 0%,  15% 2%,
+                20% 1%,  25% 3%,  30% 0%,  35% 2%,  40% 1%,
+                45% 2%,  50% 0%,  55% 3%,  60% 1%,  65% 2%,
+                70% 0%,  75% 3%,  80% 1%,  85% 2%,  90% 0%,
+                95% 2%,  98% 1%,  100% 2%, 99% 5%,  100% 8%,
+                98% 12%, 100% 15%, 99% 20%, 100% 25%, 99% 30%,
+                100% 35%, 98% 40%, 100% 45%, 99% 50%, 100% 55%,
+                98% 60%, 100% 65%, 99% 70%, 100% 75%, 98% 80%,
+                100% 85%, 99% 90%, 100% 95%, 98% 98%, 95% 100%,
+                90% 98%, 85% 100%, 80% 98%, 75% 100%, 70% 98%,
+                65% 100%, 60% 98%, 55% 100%, 50% 98%, 45% 100%,
+                40% 98%, 35% 100%, 30% 99%, 25% 100%, 20% 98%,
+                15% 100%, 10% 99%, 5% 100%, 2% 98%, 0% 95%,
+                1% 90%, 0% 85%, 2% 80%, 0% 75%, 1% 70%,
+                0% 65%, 2% 60%, 0% 55%, 1% 50%, 0% 45%,
+                2% 40%, 0% 35%, 1% 30%, 0% 25%, 2% 20%,
+                0% 15%, 1% 10%, 0% 5%
+            );
         }
-        
-        .happy-half {
+
+        /* Dark overlay on paper */
+        .facebook-post::before {
+            content: '';
             position: absolute;
+            top: 0;
             left: 0;
-            top: 0;
-            width: 50%;
-            height: 100%;
-            overflow: hidden;
-            filter: drop-shadow(0 0 40px rgba(255, 215, 0, 0.8));
-        }
-        
-        .sad-half {
-            position: absolute;
             right: 0;
-            top: 0;
-            width: 50%;
-            height: 100%;
-            overflow: hidden;
-            filter: drop-shadow(0 0 40px rgba(0, 150, 255, 0.8));
+            bottom: 0;
+            background: linear-gradient(145deg, rgba(42,42,42,0.97), rgba(26,26,26,0.97));
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Content wrapper to ensure content is above the overlay */
+        .facebook-post > * {
+            position: relative;
+            z-index: 1;
         }
         
-        .crack-line {
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            position: relative;
+            margin: 15px;
+            margin-bottom: 5px;
+        }
+        
+        .full-story-badge {
             position: absolute;
-            left: 50%;
-            top: 0;
-            width: 6px;
-            height: 100%;
-            background: linear-gradient(180deg, 
-                transparent 0%, 
-                #FFFFFF 10%, 
-                #FFFFFF 90%, 
-                transparent 100%);
-            box-shadow: 
-                0 0 20px rgba(255, 255, 255, 0.8),
-                0 0 40px rgba(255, 255, 255, 0.4);
-            transform: translateX(-50%);
-            z-index: 5;
+            top: 25px;
+            right: 25px;
+            background: linear-gradient(135deg, #8b00008c 0%, #ff000057 100%);
+            color: white;
+            padding: 18px 30px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 45px;
+            box-shadow: 0 6px 25px rgba(139,0,0,0.7), 0 0 30px rgba(255,0,0,0.5);
+            z-index: 10;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            
+            border: 5px solid black;
         }
         
-        .text-container {
+        .profile-section {
+            display: flex;
+            align-items: center;
+        }
+        
+        .profile-pic {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            overflow: hidden;
+            margin-right: 35px;
+            border: 5px solid #8B0000;
+            box-shadow: 0 4px 20px rgba(139,0,0,0.6);
+        }
+        
+        .profile-pic img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .username {
+            font-weight: bold;
+            color: #ffffff;
+            font-size: 55px;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 8px rgba(139,0,0,0.8), 1px 1px 4px rgba(0,0,0,0.9);
+        }
+
+        .user-badges {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 5px;
+        }
+        
+        .verified-badge {
+            background: linear-gradient(135deg, #8b000077, #ff0000b2);
+            color: white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(139,0,0,0.7);
+        }
+        .iconss{
+            font-size: 40px;
+        }
+        .post-time {
+            color: #1d2625;
+            font-size: 42px;
+        }
+        
+        .post-menu {
+            color: #b0b0b0;
+            font-size: 50px;
+            cursor: pointer;
+            padding: 20px;
+        }
+        
+        .post-content {
+            padding: 5px 15px;
             flex: 1;
             display: flex;
             flex-direction: column;
-            align-items: flex-end;
-            gap: 20px;
-            padding-left: 60px;
+            min-height: 0;
+            overflow: visible;
+            margin-top: -20px; /* Reduce space from header */
         }
         
-        .main-title {
-            font-family: 'Anton', sans-serif;
-            font-size: 110px;
-            font-weight: 900;
-            color: #FFFFFF;
-            text-align: right;
-            line-height: 0.85;
-            text-shadow: 
-                4px 4px 0 #FF1744,
-                8px 8px 0 rgba(0, 0, 0, 0.5),
-                0 0 60px rgba(255, 23, 68, 0.8);
-            letter-spacing: -2px;
-            text-transform: uppercase;
-            animation: glow 2s ease-in-out infinite;
+        .post-text {
+            color: #ffffff;
+            /* Adjusted font size to be more responsive to content length */
+            font-size: clamp(28px, 4vw, 52px);
+            line-height: 1.25;
+            margin: 10px 0;
+            font-weight: 600;
+            text-shadow: 4px 4px 15px rgba(139,0,0,0.9), 2px 2px 8px rgba(0,0,0,0.95), 0 0 25px rgba(255,0,0,0.5);
+            text-align: left;
+            word-wrap: break-word;
+            max-width: 100%;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
         }
         
-        .subtitle {
-            font-family: 'Montserrat', sans-serif;
-            font-size: 48px;
-            font-weight: 900;
-            color: #FFD700;
-            text-align: right;
-            text-shadow: 
-                3px 3px 0 rgba(0, 0, 0, 0.8),
-                0 0 30px rgba(255, 215, 0, 0.6);
-            text-transform: uppercase;
-            letter-spacing: 2px;
-        }
-        
-        .shock-badge {
-            background: linear-gradient(135deg, #FF1744 0%, #F50057 100%);
-            color: #FFFFFF;
-            padding: 18px 40px;
-            border-radius: 50px;
-            font-family: 'Bebas Neue', sans-serif;
-            font-size: 42px;
+        .main-quote {
             font-weight: 400;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            box-shadow: 
-                0 8px 32px rgba(255, 23, 68, 0.6),
-                inset 0 2px 8px rgba(255, 255, 255, 0.3);
-            border: 4px solid rgba(255, 255, 255, 0.3);
-            animation: pulse 2s ease-in-out infinite;
+            color: #ffffff;
+            stroke: red 5px solid;
         }
         
-        .bg-circle {
-            position: absolute;
-            border-radius: 50%;
-            opacity: 0.1;
+        .post-engagement {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 2px solid #4a4a4a;
+            padding-top: 15px;
+            margin-top: auto;
+            position: relative;
+            bottom: 0;
+            width: 100%;
+            min-height: fit-content;
+            font-size: min(max(24px, 3vw), 40px); /* Base font size for engagement section */
         }
         
-        .circle1 {
-            width: 600px;
-            height: 600px;
-            background: radial-gradient(circle, #FFD700 0%, transparent 70%);
-            top: -200px;
-            left: -100px;
-            animation: float 8s ease-in-out infinite;
+        .reactions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
         
-        .circle2 {
-            width: 400px;
-            height: 400px;
-            background: radial-gradient(circle, #00E5FF 0%, transparent 70%);
-            bottom: -100px;
-            right: -50px;
-            animation: float 6s ease-in-out infinite reverse;
+        .reaction-icons {
+            display: flex;
+            gap: 6px;
+            font-size: 1.2em; /* Relative to post-engagement font-size */
         }
         
-        .accent-line {
-            position: absolute;
-            height: 8px;
-            background: linear-gradient(90deg, 
-                transparent 0%,
-                #FFD700 20%,
-                #FFD700 80%,
-                transparent 100%);
-            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+        .reaction-count {
+            color: #b0b0b0;
+            font-size: 1em; /* Relative to post-engagement font-size */
+            font-weight: 600;
         }
         
-        .line1 {
-            width: 400px;
-            top: 120px;
-            right: 80px;
-            transform: rotate(-5deg);
+        .comments-shares {
+            color: #b0b0b0;
+            font-size: 1em; /* Relative to post-engagement font-size */
+            font-weight: 500;
+            display: flex;
+            gap: 15px;
         }
         
-        .line2 {
-            width: 350px;
-            bottom: 140px;
-            right: 100px;
-            transform: rotate(3deg);
+        .comments-shares span {
+            margin-left: 25px;
         }
         
-        @keyframes pulse {
-            0%, 100% { 
-                transform: scale(1); 
-                box-shadow: 0 8px 32px rgba(255, 23, 68, 0.6), inset 0 2px 8px rgba(255, 255, 255, 0.3);
+        @keyframes crimePulse {
+            0% { 
+                transform: scale(1);
+                box-shadow: 0 6px 25px rgba(139,0,0,0.7), 0 0 30px rgba(255,0,0,0.5);
             }
             50% { 
-                transform: scale(1.08); 
-                box-shadow: 0 12px 48px rgba(255, 23, 68, 0.9), inset 0 2px 8px rgba(255, 255, 255, 0.3);
+                transform: scale(1.02);
+                box-shadow: 0 8px 35px rgba(139,0,0,0.9), 0 0 40px rgba(255,0,0,0.7);
+            }
+            100% { 
+                transform: scale(1);
+                box-shadow: 0 6px 25px rgba(139,0,0,0.7), 0 0 30px rgba(255,0,0,0.5);
             }
         }
         
-        @keyframes float {
-            0%, 100% { transform: translateY(0) scale(1); }
-            50% { transform: translateY(-30px) scale(1.05); }
+        .full-story-badge {
+            animation: crimePulse 2.5s ease-in-out infinite;
         }
         
-        @keyframes glow {
-            0%, 100% { 
-                text-shadow: 
-                    4px 4px 0 #FF1744,
-                    8px 8px 0 rgba(0, 0, 0, 0.5),
-                    0 0 60px rgba(255, 23, 68, 0.8);
-            }
-            50% { 
-                text-shadow: 
-                    4px 4px 0 #FF1744,
-                    8px 8px 0 rgba(0, 0, 0, 0.5),
-                    0 0 80px rgba(255, 23, 68, 1);
-            }
+        /* Dark atmospheric effect */
+        .facebook-post {
+            box-shadow: 0 0 50px rgba(139,0,0,0.3), inset 0 0 100px rgba(0,0,0,0.3);
         }
     </style>
 </head>
 <body>
-    <div class="bg-circle circle1"></div>
-    <div class="bg-circle circle2"></div>
-    <div class="accent-line line1"></div>
-    <div class="accent-line line2"></div>
-    
     <div class="thumbnail-container">
-        <div class="face-container">
-            <div class="split-face">
-                <div class="happy-half">
-                    <span style="position: absolute; left: 0; top: 0; width: 200%; height: 100%;">😊</span>
+        <div class="content-wrapper">
+            <div class="facebook-post">
+                <div class="full-story-badge">[PAYBACK]</div>
+                <div class="post-header">
+                    <div class="profile-section">
+                        <div class="profile-pic">
+                            <img src="{{ profile_pic }}" alt="Profile">
+                        </div>
+                        <div class="user-info">
+                            <div class="username">Ultimate Revenge</div>
+                            <div class="user-badges">
+                                <span  class="verified-badge">✓</span>
+                                <span class="iconss" >🎭</span>
+                                <span class="iconss" >👺</span>
+                                <span class="iconss" >💀</span>
+                                <span class="iconss" >⚡️</span>
+                                <span class="iconss" >🌟</span>
+                                <span class="iconss" >✨</span>
+                                <span class="iconss" >🎬</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="sad-half">
-                    <span style="position: absolute; right: 0; top: 0; width: 200%; height: 100%;">😢</span>
+                
+                <div class="post-content">
+                    <p class="post-text">
+                        <span class="main-quote">{{ title }}</span>
+                    </p>
+                    <div class="post-engagement">
+                        <div class="reactions">
+                            <div class="reaction-icons">
+                                <span>�</span><span>�</span><span>🎯</span>
+                            </div>
+                            <span class="reaction-count">{{ likes|round(-3)|int|format_k }}K</span>
+                        </div>
+                        <div class="comments-shares">
+                            <span>{{ comments|round(-2)|int|format_k }}K Comments</span>
+                            <span>{{ shares|round(-2)|int|format_k }}K Shares</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="crack-line"></div>
             </div>
-        </div>
-        
-        <div class="text-container">
-            <div class="main-title">BEHIND<br>THE<br>SMILE</div>
-            <div class="subtitle">THE DARK TRUTH</div>
-            <div class="shock-badge">⚠️ SHOCKING</div>
         </div>
     </div>
 </body>

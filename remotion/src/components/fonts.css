@@ -1,28 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Nosifer&family=Creepster&family=Montserrat:wght@400;900&family=Oswald:wght@400;700&display=swap');
 
 @font-face {
-  font-family: 'FredokaOne';
-  src: url('../assets/fonts/FredokaOne-Regular.ttf') format('truetype');
+  font-family: 'RubikWetPaint';
+  src: url('../assets/fonts/RubikWetPaint-Regular.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
 }
 
-.standard-text {
-  font-family: 'FredokaOne', sans-serif;
+@font-face {
+  font-family: 'RubikVinyl';
+  src: url('../assets/fonts/RubikVinyl-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
 }
 
-.bloody-text {
-  font-family: 'Nosifer', cursive;
-  font-family: 'Nosifer', cursive;
-  letter-spacing: 2px;
-  color: #8B0000; /* Dark blood red */
-  -webkit-text-stroke: 2px black; /* Thick black border for webkit browsers */
-  text-stroke: 2px black; /* Thick black border */
-  text-shadow: 
-    3px 3px 0 #000,
-    -3px -3px 0 #000,
-    3px -3px 0 #000,
-    -3px 3px 0 #000,
-    0 0 10px rgba(139,0,0,0.8),
-    0 0 20px rgba(139,0,0,0.4);
+
+@font-face {
+  font-family: 'PottaOne';
+  src: url('../assets/fonts/PottaOne-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Bangers';
+  src: url('../assets/fonts/Bangers-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
 }
