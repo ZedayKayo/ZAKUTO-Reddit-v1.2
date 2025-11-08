@@ -17,7 +17,7 @@
             "pitch": 1.0,
             "volume": 1.1
         },
-        "music_folder": "moral_dilemma_music",
+        "music_folder": "was_i_wrong_music",
         "music_config": {
             "volume": 0.7,
             "fadeIn": 1.5,
@@ -34,7 +34,7 @@
         "regularText": {
             "wordsToDisplay": 1,
             "fontFamily": "Bangers",
-            "fontSize": "9rem",
+            "fontSize": "8.5rem",
             "baseColor": "#FFFFFF",
             "highlightColor": "#FFFFFF",
             "strokeWidth": "2px",

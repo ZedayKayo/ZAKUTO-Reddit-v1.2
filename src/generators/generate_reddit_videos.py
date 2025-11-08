@@ -57,22 +57,26 @@ def select_niches():
             inquirer.Checkbox('niches',
                             message="Select niches to process",
                             choices=available_niches,
-                            default=[available_niches[0]])
+                            default=[available_niches[0]]),
+            inquirer.Confirm('shutdown',
+                           message="Would you like to shut down the computer when processing is complete?",
+                           default=False)
         ]
         
         answers = inquirer.prompt(questions)
         selected = answers['niches'] if answers else []
+        should_shutdown = answers.get('shutdown', False) if answers else False
         
         if selected:
             print(f"\n✅ Selected niches: {', '.join(selected)}")
-            return selected
-        return []
+            return selected, should_shutdown
+        return [], False
         
     except Exception as e:
         print(f"❌ Error with niche selection: {e}")
-        return []
+        return [], False
 
-def setup_niche_plan(niche_name: str) -> tuple[list, list]:
+def setup_niche_plan(niche_name: str) -> tuple[list, list, bool]:
     """Set up the video generation plan for a niche without executing it."""
     print(f"\n🎬 Setting up plan for niche: {niche_name}")
     print("=" * 50)
@@ -102,17 +106,17 @@ def setup_niche_plan(niche_name: str) -> tuple[list, list]:
         if len(stories) > 5:
             print(f"... and {len(stories) - 5} more stories\n")
             
-        # Step 3: Select video formats
-        selected_formats = select_video_formats()
+        # Step 3: Select video formats and shutdown preference
+        selected_formats, should_shutdown = select_video_formats()
         if not selected_formats:
             print("👋 No formats selected for this niche")
-            return [], []
+            return [], [], False
             
         # Step 4: Get video counts for each format
         format_plan = get_story_counts(selected_formats, len(stories))
         
-        # Step 5: Return the plan and stories
-        return format_plan, stories
+        # Step 3: Return the plan, stories and shutdown preference
+        return format_plan, stories, should_shutdown
         
     except Exception as e:
         logger.error(f"Niche setup failed: {str(e)}")
@@ -187,11 +191,16 @@ def select_video_formats():
             inquirer.Checkbox('formats',
                             message="Select video formats to generate",
                             choices=[(f[1], f[0]) for f in formats],
-                            default=['video'])
+                            default=['video']),
+            inquirer.Confirm('shutdown',
+                           message="Would you like to shut down the computer when processing is complete?",
+                           default=False)
         ]
         
         answers = inquirer.prompt(questions)
-        return answers['formats'] if answers else []
+        selected_formats = answers['formats'] if answers else []
+        should_shutdown = answers.get('shutdown', False) if answers else False
+        return selected_formats, should_shutdown
         
     except Exception as e:
         print(f"❌ Error with format selection: {e}")
@@ -732,7 +741,7 @@ def main():
         niche_plans = []
         for i, niche in enumerate(niches_to_process, 1):
             print(f"\n📝 Setting up niche {i}/{len(niches_to_process)}: {niche}")
-            format_plan, stories = setup_niche_plan(niche)
+            format_plan, stories, should_shutdown = setup_niche_plan(niche)
             
             if format_plan and stories:
                 print(f"\n📋 Plan for {niche}:")
@@ -810,19 +819,22 @@ def main():
             for niche in failed_niches:
                 print(f"  • {niche}")
         
-        # Only shutdown if all niches were successful
+        # Only shutdown if all niches were successful and user chose to shut down
         if failed_niches:
             print("\n⚠️ Some niches failed - skipping automatic shutdown")
             return 1
         else:
             print("\n✅ All niches processed successfully!")
-            print("💤 Shutting down the computer in 60 seconds...")
-            try:
-                import subprocess
-                subprocess.run(['shutdown', '/s', '/t', '60', '/c', "Video generation completed. Computer will shut down in 60 seconds."])
-                print("👋 You can cancel shutdown by running 'shutdown /a' in terminal")
-            except Exception as e:
-                logger.error(f"Failed to initiate shutdown: {e}")
+            if should_shutdown:
+                print("💤 Shutting down the computer in 60 seconds...")
+                try:
+                    import subprocess
+                    subprocess.run(['shutdown', '/s', '/t', '60', '/c', "Video generation completed. Computer will shut down in 60 seconds."])
+                    print("👋 You can cancel shutdown by running 'shutdown /a' in terminal")
+                except Exception as e:
+                    logger.error(f"Failed to initiate shutdown: {e}")
+            else:
+                print("👋 All done! Computer will not shut down as per your choice.")
             return 0
         if not stories:
             print("👋 No stories found. Goodbye!")
@@ -857,13 +869,15 @@ def main():
         if args.niche:
             niches_to_process = [args.niche]
         else:
-            niches_to_process = select_niches()
+            niches_to_process, should_shutdown = select_niches()
             
         if not niches_to_process:
             print("👋 No niches selected. Goodbye!")
             return 0
             
         print(f"\n🎬 Processing {len(niches_to_process)} niches: {', '.join(niches_to_process)}")
+        if should_shutdown:
+            print("💡 System will shut down after processing completes")
         print("=" * 50)
         
         # Process each niche
@@ -896,15 +910,17 @@ def main():
             return 1
         else:
             print("\n✅ All niches processed successfully!")
-            print("💤 Shutting down the computer in 60 seconds...")
-            
-            # Run shutdown command with a 60-second delay
-            try:
-                import subprocess
-                subprocess.run(['shutdown', '/s', '/t', '60', '/c', "Video generation completed. Computer will shut down in 60 seconds."])
-                print("👋 You can cancel shutdown by running 'shutdown /a' in terminal")
-            except Exception as e:
-                logger.error(f"Failed to initiate shutdown: {e}")
+            if should_shutdown:
+                print("💤 Shutting down the computer in 60 seconds...")
+                # Run shutdown command with a 60-second delay
+                try:
+                    import subprocess
+                    subprocess.run(['shutdown', '/s', '/t', '60', '/c', "Video generation completed. Computer will shut down in 60 seconds."])
+                    print("👋 You can cancel shutdown by running 'shutdown /a' in terminal")
+                except Exception as e:
+                    logger.error(f"Failed to initiate shutdown: {e}")
+            else:
+                print("👋 Processing complete! Computer will not shut down as per your choice.")
             
             return 0
         

@@ -5,8 +5,7 @@
     "media": {
         "voices": {
             "male": [
-                "bm_george", "am_adam", 
-                "bm_daniel", "am_michael"
+                "bm_george", "am_adam", "am_michael"
             ],
             "female": [
                 "af_jessica", "bf_isabella"

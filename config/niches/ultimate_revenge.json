@@ -34,7 +34,7 @@
         "regularText": {
             "wordsToDisplay": 1,
             "fontFamily": "Bangers",
-            "fontSize": "9rem",
+            "fontSize": "8.5rem",
             "baseColor": "#FFFFFF",
             "highlightColor": "#FF4444",
             "strokeWidth": "4px",
