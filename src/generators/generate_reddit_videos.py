@@ -53,11 +53,16 @@ def select_niches():
     available_niches = get_available_niches()
     
     try:
+        # Set default niches to true_crime, ultimate_revenge, and was_i_wrong
+        default_niches = ['true_crime', 'ultimate_revenge', 'was_i_wrong']
+        # Make sure all default niches exist in available_niches
+        default_niches = [niche for niche in default_niches if niche in available_niches]
+        
         questions = [
             inquirer.Checkbox('niches',
                             message="Select niches to process",
                             choices=available_niches,
-                            default=[available_niches[0]]),
+                            default=default_niches),
             inquirer.Confirm('shutdown',
                            message="Would you like to shut down the computer when processing is complete?",
                            default=False)
@@ -76,7 +81,7 @@ def select_niches():
         print(f"❌ Error with niche selection: {e}")
         return [], False
 
-def setup_niche_plan(niche_name: str) -> tuple[list, list]:
+def setup_niche_plan(niche_name: str, format_selections: dict) -> tuple[list, list]:
     """Set up the video generation plan for a niche without executing it."""
     print(f"\n🎬 Setting up plan for niche: {niche_name}")
     print("=" * 50)
@@ -106,17 +111,15 @@ def setup_niche_plan(niche_name: str) -> tuple[list, list]:
         if len(stories) > 5:
             print(f"... and {len(stories) - 5} more stories\n")
             
-        # Step 3: Select video formats and shutdown preference
-        selected_formats, should_shutdown = select_video_formats()
-        if not selected_formats:
-            print("👋 No formats selected for this niche")
-            return [], [], False
+        # Use the pre-selected formats passed to the function
+        if niche_name not in format_selections:
+            print("👋 No formats were selected for this niche")
+            return [], []
             
-        # Step 4: Get video counts for each format
-        format_plan = get_story_counts(selected_formats, len(stories))
+        selections = format_selections[niche_name]
+        format_plan = get_story_counts(selections['formats'], len(stories), selections['counts'])
         
-        # Step 3: Return the plan, stories and shutdown preference
-        return format_plan, stories, should_shutdown
+        return format_plan, stories
         
     except Exception as e:
         logger.error(f"Niche setup failed: {str(e)}")
@@ -191,16 +194,12 @@ def select_video_formats():
             inquirer.Checkbox('formats',
                             message="Select video formats to generate",
                             choices=[(f[1], f[0]) for f in formats],
-                            default=['video']),
-            inquirer.Confirm('shutdown',
-                           message="Would you like to shut down the computer when processing is complete?",
-                           default=False)
+                            default=['shortStockVideo'])
         ]
         
         answers = inquirer.prompt(questions)
         selected_formats = answers['formats'] if answers else []
-        should_shutdown = answers.get('shutdown', False) if answers else False
-        return selected_formats, should_shutdown
+        return selected_formats
         
     except Exception as e:
         print(f"❌ Error with format selection: {e}")
@@ -253,14 +252,11 @@ def select_formats_fallback():
         except ValueError:
             print("❌ Invalid input. Please enter numbers, 'all', or 'q'")
 
-def get_story_counts(selected_formats, total_stories):
+def get_story_counts(selected_formats, total_stories, pre_selected_counts=None):
     """Get video counts for each format with modern UI."""
     format_plan = []
     
     try:
-        print(f"\n📚 Total stories available: {total_stories}")
-        remaining_stories = total_stories
-        
         for format_name in selected_formats:
             format_display = {
                 'video': 'VideoHorizontal (16:9 landscape)',
@@ -268,40 +264,15 @@ def get_story_counts(selected_formats, total_stories):
                 'splitShort': 'VideoSplitVertical (top image + bottom video)'
             }.get(format_name, format_name)
             
-            # Ask how many stories for this format
-            questions = [
-                inquirer.List('action',
-                            message=f"Generate {format_display} videos?",
-                            choices=['Skip', 'Custom amount'],
-                            default='Custom amount')
-            ]
-            
-            answers = inquirer.prompt(questions)
-            if not answers:
-                continue
-                
-            action = answers['action']
-            if action == 'Skip':
-                continue
-                
-            while True:
-                try:
-                    count = int(input(f"  📹 How many {format_display} videos? (max {remaining_stories}): "))
-                    if count < 0 or count > remaining_stories:
-                        print(f"❌ Please enter a number between 0 and {remaining_stories}")
-                        continue
-                    elif count == 0:
-                        break
-                    else:
-                        remaining_stories -= count
-                        format_plan.append({
-                            'format': format_name,
-                            'count': count,
-                            'format_display': format_display
-                        })
-                        break
-                except ValueError:
-                    print("❌ Please enter a valid number")
+            # Use pre-selected counts if available
+            if pre_selected_counts and format_name in pre_selected_counts:
+                count = min(pre_selected_counts[format_name], total_stories)
+                format_plan.append({
+                    'format': format_name,
+                    'format_name': format_name,
+                    'count': count,
+                    'format_display': format_display
+                })
                     
     except Exception as e:
         print(f"❌ Error with story distribution: {e}")
@@ -338,6 +309,7 @@ def get_story_counts_fallback(selected_formats, total_stories):
                     remaining_stories -= count
                     format_plan.append({
                         'format': format_name,
+                        'format_name': format_name,
                         'count': count,
                         'format_display': format_display
                     })
@@ -750,13 +722,118 @@ def main():
         print(f"\n🎬 Setting up plans for {len(niches_to_process)} niches: {', '.join(niches_to_process)}")
         print("=" * 50)
         
-        # First, set up plans for all niches
+        # First, get all format selections upfront
+        niche_format_selections = {}
+        for niche in niches_to_process:
+            print(f"\n📋 Select formats for {niche}:")
+            selected_formats = select_video_formats()
+            if not selected_formats:
+                print(f"👋 No formats selected for {niche}, skipping...")
+                continue
+            
+            story_counts = {}
+            # Ask counts for each selected format upfront (0 means skip)
+            for format_name in selected_formats:
+                try:
+                    # For shortStockVideo, default to 10 videos
+                    if format_name == 'shortStockVideo':
+                        questions = [
+                            inquirer.List('count_choice',
+                                        message=f"Generate {format_name} videos?",
+                                        choices=['Skip', 'Custom amount'],
+                                        default='Custom amount')
+                        ]
+                        answers = inquirer.prompt(questions)
+                        if answers and answers['count_choice'] == 'Custom amount':
+                            max_videos = 10
+                            # Default to 10 videos but allow changing
+                            while True:
+                                try:
+                                    default_count = str(max_videos)
+                                    count_input = input(f"\n  📹 How many {format_name} videos? (max {max_videos}, press Enter for {default_count}): ").strip()
+                                    count = int(count_input) if count_input else max_videos
+                                    if 0 <= count <= max_videos:
+                                        story_counts[format_name] = count
+                                        break
+                                    print(f"Please enter a number between 0 and {max_videos}")
+                                except ValueError:
+                                    print("Please enter a valid number")
+                        else:
+                            story_counts[format_name] = 0
+                    else:
+                        # For other formats, keep original behavior
+                        questions = [
+                            inquirer.List('count_choice',
+                                        message=f"Generate {format_name} videos?",
+                                        choices=['Skip', 'Custom amount'],
+                                        default='Skip')
+                        ]
+                        answers = inquirer.prompt(questions)
+                        if answers and answers['count_choice'] == 'Custom amount':
+                            while True:
+                                try:
+                                    max_videos = 10  # You can adjust this limit
+                                    count = int(input(f"\n  📹 How many {format_name} videos? (max {max_videos}, 0 to skip): "))
+                                    if 0 <= count <= max_videos:
+                                        story_counts[format_name] = count
+                                        break
+                                    print(f"Please enter a number between 0 and {max_videos}")
+                                except ValueError:
+                                    print("Please enter a valid number")
+                        else:
+                            story_counts[format_name] = 0
+                except Exception as e:
+                    print(f"Error getting video count for {format_name}: {e}")
+                    story_counts[format_name] = 0
+            
+            if story_counts:
+                niche_format_selections[niche] = {
+                    'formats': selected_formats,
+                    'counts': story_counts
+                }
+        
+        if not niche_format_selections:
+            print("👋 No valid format selections made. Exiting...")
+            return 0
+
+        # Show the plan summary before fetching stories
+        print("\n📋 FINAL GENERATION PLAN")
+        print("=" * 50)
+        total_videos = 0
+        for niche, selections in niche_format_selections.items():
+            print(f"\n🎬 {niche}:")
+            for format_name, count in selections['counts'].items():
+                print(f"  • {format_name}: {count} videos")
+                total_videos += count
+
+        print(f"\n📊 Total videos across all niches: {total_videos}")
+        # Estimate roughly 7 minutes per video
+        estimated_minutes = total_videos * 7
+        estimated_hours = estimated_minutes / 60
+        print(f"⏱️ Estimated total time: ~{estimated_minutes} minutes ({estimated_hours:.1f} hours)")
+
+        while True:
+            confirm = input("\n👉 Proceed with all plans? (y/n): ").strip().lower()
+            if confirm in ['y', 'yes']:
+                break
+            elif confirm in ['n', 'no']:
+                print("👋 Operation cancelled by user. Goodbye!")
+                return 0
+            print("Please enter 'y' or 'n'")
+            
+        # Now fetch stories and create plans
         niche_plans = []
-        for i, niche in enumerate(niches_to_process, 1):
-            print(f"\n📝 Setting up niche {i}/{len(niches_to_process)}: {niche}")
-            format_plan, stories = setup_niche_plan(niche)
+        for i, niche in enumerate(niche_format_selections.keys(), 1):
+            print(f"\n📝 Setting up niche {i}/{len(niche_format_selections)}: {niche}")
+            selections = niche_format_selections[niche]
+            format_plan, stories = setup_niche_plan(niche, niche_format_selections)
             
             if format_plan and stories:
+                # Apply pre-selected counts to the format plan
+                for item in format_plan:
+                    if item['format_name'] in selections['counts']:
+                        item['count'] = selections['counts'][item['format_name']]
+                
                 print(f"\n📋 Plan for {niche}:")
                 for item in format_plan:
                     print(f"  • {item['format_display']}: {item['count']} videos")
@@ -772,29 +849,14 @@ def main():
             print("\n❌ No valid plans created. Exiting.")
             return 1
             
-        # Confirm all plans
-        print("\n📋 FINAL GENERATION PLAN")
-        print("=" * 50)
-        total_videos = 0
-        for plan in niche_plans:
-            niche_total = sum(item['count'] for item in plan['format_plan'])
-            total_videos += niche_total
-            print(f"\n🎬 {plan['niche']}:")
-            for item in plan['format_plan']:
-                print(f"  • {item['format_display']}: {item['count']} videos")
-                
-        print(f"\n📊 Total videos across all niches: {total_videos}")
-        avg_time_per_video = 7  # minutes
-        total_time = total_videos * avg_time_per_video
-        print(f"⏱️ Estimated total time: ~{total_time} minutes ({total_time/60:.1f} hours)")
-        
-        while True:
-            confirm = input("\n👉 Proceed with all plans? (y/n): ").strip().lower()
-            if confirm in ['y', 'yes']:
-                break
-            elif confirm in ['n', 'no']:
-                print("👋 Operation cancelled.")
-                return 0
+        # Verify that the plans match our initial selections
+        print("\n✅ Story fetching complete. Verifying plans...")
+        for niche_plan in niche_plans:
+            niche = niche_plan['niche']
+            selections = niche_format_selections[niche]
+            for item in niche_plan['format_plan']:
+                if item['format_name'] in selections['counts']:
+                    item['count'] = selections['counts'][item['format_name']]
                 
         # Now execute all plans
         successful_niches = []
@@ -848,93 +910,6 @@ def main():
                     logger.error(f"Failed to initiate shutdown: {e}")
             else:
                 print("👋 All done! Computer will not shut down as per your choice.")
-            return 0
-        if not stories:
-            print("👋 No stories found. Goodbye!")
-            return 1
-            
-        if args.story_index is not None:
-            # Single story mode
-            if 0 <= args.story_index < len(stories):
-                story = stories[args.story_index]
-                # Use first selected format instead of hardcoding 'video'
-                format_name = selected_formats[0] if selected_formats else 'video'
-                success = process_story(
-                    niche_name=args.niche,
-                    story=story,
-                    format_name=format_name,
-                    story_index=args.story_index,
-                    current=1,
-                    total=1,
-                    auto_upload=args.upload
-                )
-                return 0 if success else 1
-            else:
-                print(f"❌ Story index {args.story_index} is out of range (0-{len(stories)-1})")
-                return 1
-        
-        # Step 4: Get video counts for each format
-        format_plan = get_story_counts(selected_formats, len(stories))
-        
-        # Step 5: Confirm plan
-        # Get list of niches to process
-        niches_to_process = []
-        if args.niche:
-            niches_to_process = [args.niche]
-        else:
-            niches_to_process, should_shutdown = select_niches()
-            
-        if not niches_to_process:
-            print("👋 No niches selected. Goodbye!")
-            return 0
-            
-        print(f"\n🎬 Processing {len(niches_to_process)} niches: {', '.join(niches_to_process)}")
-        if should_shutdown:
-            print("💡 System will shut down after processing completes")
-        print("=" * 50)
-        
-        # Process each niche
-        successful_niches = []
-        failed_niches = []
-        
-        for i, niche in enumerate(niches_to_process, 1):
-            print(f"\n📺 Processing niche {i}/{len(niches_to_process)}: {niche}")
-            success = process_niche(niche, args.upload, args.story_index)
-            if success:
-                successful_niches.append(niche)
-            else:
-                failed_niches.append(niche)
-                
-        # Print final summary
-        print("\n🎯 PROCESSING COMPLETE")
-        print("=" * 50)
-        if successful_niches:
-            print(f"✅ Successfully processed {len(successful_niches)} niches:")
-            for niche in successful_niches:
-                print(f"  • {niche}")
-        if failed_niches:
-            print(f"\n❌ Failed to process {len(failed_niches)} niches:")
-            for niche in failed_niches:
-                print(f"  • {niche}")
-                
-        # Initiate shutdown if all niches were successful
-        if failed_niches:
-            print("\n⚠️ Some niches failed - skipping automatic shutdown")
-            return 1
-        else:
-            print("\n✅ All niches processed successfully!")
-            if should_shutdown:
-                print("💤 Shutting down the computer in 60 seconds...")
-                # Run shutdown command with a 60-second delay
-                try:
-                    import subprocess
-                    subprocess.run(['shutdown', '/s', '/t', '60', '/c', "Video generation completed. Computer will shut down in 60 seconds."])
-                    print("👋 You can cancel shutdown by running 'shutdown /a' in terminal")
-                except Exception as e:
-                    logger.error(f"Failed to initiate shutdown: {e}")
-            else:
-                print("👋 Processing complete! Computer will not shut down as per your choice.")
-            
             return 0
         
     except Exception as e:
