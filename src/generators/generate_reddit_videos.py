@@ -76,7 +76,7 @@ def select_niches():
         print(f"❌ Error with niche selection: {e}")
         return [], False
 
-def setup_niche_plan(niche_name: str) -> tuple[list, list, bool]:
+def setup_niche_plan(niche_name: str) -> tuple[list, list]:
     """Set up the video generation plan for a niche without executing it."""
     print(f"\n🎬 Setting up plan for niche: {niche_name}")
     print("=" * 50)
@@ -698,12 +698,25 @@ def main():
     print("🎬 REDDIT VIDEO GENERATION")
     print("=" * 50)
     
-    # Get list of niches to process
+    # Get list of niches to process and shutdown preference
     niches_to_process = []
+    should_shutdown = False
     if args.niche:
         niches_to_process = [args.niche]
+        # Ask for shutdown preference when using --niche argument
+        try:
+            questions = [
+                inquirer.Confirm('shutdown',
+                               message="Would you like to shut down the computer when processing is complete?",
+                               default=False)
+            ]
+            answers = inquirer.prompt(questions)
+            should_shutdown = answers.get('shutdown', False) if answers else False
+        except Exception as e:
+            logger.error(f"Error getting shutdown preference: {e}")
+            should_shutdown = False
     else:
-        niches_to_process = select_niches()
+        niches_to_process, should_shutdown = select_niches()
         
     if not niches_to_process:
         print("👋 No niches selected. Goodbye!")
@@ -741,7 +754,7 @@ def main():
         niche_plans = []
         for i, niche in enumerate(niches_to_process, 1):
             print(f"\n📝 Setting up niche {i}/{len(niches_to_process)}: {niche}")
-            format_plan, stories, should_shutdown = setup_niche_plan(niche)
+            format_plan, stories = setup_niche_plan(niche)
             
             if format_plan and stories:
                 print(f"\n📋 Plan for {niche}:")
